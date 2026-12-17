@@ -16,8 +16,7 @@ import GoogleTextInput from "@/components/GoogleTextInput";
 import Map from "@/components/Map";
 import LandmarkCard from "@/components/LandmarkCard";
 import { icons } from "@/constants";
-import { mockLandmarks } from "@/constants/mockData";
-import { useLocationStore, useFavoritesStore } from "@/store";
+import { useLocationStore, useFavoritesStore, useNearbyStore } from "@/store";
 import { Landmark } from "@/types/type";
 
 const Home = () => {
@@ -64,16 +63,13 @@ const Home = () => {
 
   const [hasPermission, setHasPermission] = useState<boolean>(false);
 
-  // Temporarily disable API calls until backend is set up
-  // const {
-  //   data: landmarks,
-  //   loading,
-  //   error,
-  // } = useFetch<Landmark[]>(`/(api)/landmarks`);
+  // Live landmarks near the user (Google Places via /(api)/landmarks)
+  const { landmarks, loading, error: landmarksError, load } = useNearbyStore();
+  const { userLatitude, userLongitude } = useLocationStore();
 
-  // Mock data for development
-  const landmarks: Landmark[] = mockLandmarks;
-  const loading = false;
+  useEffect(() => {
+    if (userLatitude && userLongitude) load(userLatitude, userLongitude);
+  }, [userLatitude, userLongitude, load]);
 
   useEffect(() => {
     (async () => {
@@ -179,7 +175,7 @@ const Home = () => {
             onFavoritePress={handleFavoritePress}
           />
         )}
-        keyExtractor={(item, index) => index.toString()}
+        keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingBottom: 100,
@@ -200,14 +196,18 @@ const Home = () => {
                   color: '#9CA3AF',
                   marginTop: 40,
                 }}>
-                  No landmarks found
+                  {landmarksError ? "Couldn't load nearby places" : "No landmarks found"}
                 </Text>
                 <Text style={{
                   fontSize: 14,
                   color: '#6B7280',
                   marginTop: 8,
                 }}>
-                  Discover amazing places around you!
+                  {landmarksError
+                    ? landmarksError
+                    : userLatitude
+                      ? "Nothing within 3 km yet. Try another area."
+                      : "Allow location access to see places near you."}
                 </Text>
               </>
             ) : (

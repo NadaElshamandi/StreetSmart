@@ -169,6 +169,7 @@ const LandmarkCard = ({ item, onPress, onFavoritePress }: LandmarkCardProps) => 
             color: '#d1d5db',
             marginHorizontal: 8,
           }}>•</Text>
+          {typeof item.rating === 'number' && (
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text style={{
               fontSize: 14,
@@ -182,6 +183,7 @@ const LandmarkCard = ({ item, onPress, onFavoritePress }: LandmarkCardProps) => 
               {item.rating.toFixed(1)}
             </Text>
           </View>
+          )}
         </View>
 
         {/* Additional Info */}
@@ -198,13 +200,15 @@ const LandmarkCard = ({ item, onPress, onFavoritePress }: LandmarkCardProps) => 
               {item.opening_hours}
             </Text>
           )}
+          {item.entrance_fee && (
           <Text style={{
             fontSize: 12,
-            color: item.entrance_fee ? '#059669' : '#6b7280',
+            color: '#059669',
             fontWeight: '500',
           }}>
-            {item.entrance_fee || 'Free'}
+            {item.entrance_fee}
           </Text>
+          )}
         </View>
       </View>
     </TouchableOpacity>

@@ -2,7 +2,7 @@ import { TextInputProps, TouchableOpacityProps, TextStyle, ViewStyle, ImageStyle
 
 // Tour Guide Types
 declare interface Landmark {
-  id: number;
+  id: string; // Google Places place ID
   name: string;
   description: string;
   category: string;
@@ -10,9 +10,9 @@ declare interface Landmark {
   longitude: number;
   address: string;
   image_url?: string;
-  rating: number;
+  rating?: number;
   is_favorite: boolean;
-  created_at: string;
+  created_at?: string;
   opening_hours?: string;
   entrance_fee?: string;
   website?: string;
@@ -27,28 +27,28 @@ declare interface LandmarkCardProps {
 declare interface FavoritesStore {
   favorites: Landmark[];
   addToFavorites: (landmark: Landmark) => void;
-  removeFromFavorites: (landmarkId: number) => void;
-  isFavorite: (landmarkId: number) => boolean;
+  removeFromFavorites: (landmarkId: string) => void;
+  isFavorite: (landmarkId: string) => boolean;
 }
 
 // Map marker data for landmarks
 declare interface LandmarkMarkerData {
   latitude: number;
   longitude: number;
-  id: number;
+  id: string;
   title: string;
   name: string;
   description: string;
   category: string;
   address: string;
-  rating: number;
+  rating?: number;
   is_favorite: boolean;
 }
 
 declare interface MapProps {
   destinationLatitude?: number;
   destinationLongitude?: number;
-  selectedLandmark?: number | null;
+  selectedLandmark?: string | null;
   onMapReady?: () => void;
 }
 
@@ -117,8 +117,15 @@ declare interface LocationStore {
 
 declare interface LandmarkStore {
   landmarks: LandmarkMarkerData[];
-  selectedLandmark: number | null;
-  setSelectedLandmark: (landmarkId: number) => void;
+  selectedLandmark: string | null;
+  setSelectedLandmark: (landmarkId: string) => void;
   setLandmarks: (landmarks: LandmarkMarkerData[]) => void;
   clearSelectedLandmark: () => void;
+}
+declare interface NearbyStore {
+  landmarks: Landmark[];
+  loading: boolean;
+  error: string | null;
+  lastKey: string | null;
+  load: (latitude: number, longitude: number) => Promise<void>;
 }

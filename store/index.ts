@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
-import { LandmarkStore, LocationStore, LandmarkMarkerData, FavoritesStore, Landmark } from "@/types/type";
+import { fetchAPI } from "@/lib/fetch";
+import { LandmarkStore, LocationStore, LandmarkMarkerData, FavoritesStore, Landmark, NearbyStore } from "@/types/type";
 
 // Simple authentication store for managing auth state
 interface AuthStore {
@@ -62,7 +63,7 @@ export const useLocationStore = create<LocationStore>((set) => ({
 export const useLandmarkStore = create<LandmarkStore>((set) => ({
   landmarks: [] as LandmarkMarkerData[],
   selectedLandmark: null,
-  setSelectedLandmark: (landmarkId: number) =>
+  setSelectedLandmark: (landmarkId: string) =>
     set(() => ({ selectedLandmark: landmarkId })),
   setLandmarks: (landmarks: LandmarkMarkerData[]) => set(() => ({ landmarks })),
   clearSelectedLandmark: () => set(() => ({ selectedLandmark: null })),
@@ -75,13 +76,33 @@ export const useFavoritesStore = create<FavoritesStore>((set, get) => ({
       favorites: [...state.favorites, { ...landmark, is_favorite: true }],
     }));
   },
-  removeFromFavorites: (landmarkId: number) => {
+  removeFromFavorites: (landmarkId: string) => {
     set((state) => ({
       favorites: state.favorites.filter((landmark) => landmark.id !== landmarkId),
     }));
   },
-  isFavorite: (landmarkId: number) => {
+  isFavorite: (landmarkId: string) => {
     const { favorites } = get();
     return favorites.some((landmark) => landmark.id === landmarkId);
+  },
+}));
+
+// Live nearby landmarks from the /(api)/landmarks route (Google Places Nearby Search).
+// Shared by the home list and the map, so the API is called once per location.
+export const useNearbyStore = create<NearbyStore>((set, get) => ({
+  landmarks: [],
+  loading: false,
+  error: null,
+  lastKey: null,
+  load: async (latitude: number, longitude: number) => {
+    const key = `${latitude.toFixed(3)},${longitude.toFixed(3)}`;
+    if (get().loading || get().lastKey === key) return;
+    set({ loading: true, error: null, lastKey: key });
+    try {
+      const res = await fetchAPI(`/(api)/landmarks?lat=${latitude}&lng=${longitude}`);
+      set({ landmarks: res.data ?? [], loading: false });
+    } catch (e) {
+      set({ error: (e as Error).message, loading: false, lastKey: null });
+    }
   },
 }));

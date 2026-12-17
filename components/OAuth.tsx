@@ -1,4 +1,7 @@
-import { useOAuth } from "@clerk/clerk-expo";
+import { useSSO } from "@clerk/clerk-expo";
+import * as WebBrowser from "expo-web-browser";
+import { useEffect } from "react";
+import { Platform } from "react-native";
 import { router } from "expo-router";
 import { Alert, Image, Text, View } from "react-native";
 
@@ -6,11 +9,26 @@ import CustomButton from "@/components/CustomButton";
 import { icons } from "@/constants";
 import { googleOAuth } from "@/lib/auth";
 
+// Lets the auth browser hand the result back to the app (needed on Android and in Expo Go).
+WebBrowser.maybeCompleteAuthSession();
+
+// Pre-loads the browser on Android so the Google page opens faster.
+const useWarmUpBrowser = () => {
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    void WebBrowser.warmUpAsync();
+    return () => {
+      void WebBrowser.coolDownAsync();
+    };
+  }, []);
+};
+
 const OAuth = () => {
-  const { startOAuthFlow } = useOAuth({ strategy: "oauth_google" });
+  useWarmUpBrowser();
+  const { startSSOFlow } = useSSO();
 
   const handleGoogleSignIn = async () => {
-    const result = await googleOAuth(startOAuthFlow);
+    const result = await googleOAuth(startSSOFlow);
 
     if (result.success) {
       // Navigate immediately on success without showing alert

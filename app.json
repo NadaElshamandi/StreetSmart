@@ -24,10 +24,15 @@
       "edgeToEdgeEnabled": true
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "server"
     },
     "plugins": [
-      ["expo-router", {"origin": "https://street-smart.app/"}
+      [
+        "expo-router",
+        {
+          "origin": "https://street-smart.app/"
+        }
       ],
       "expo-secure-store",
       "expo-web-browser"

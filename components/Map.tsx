@@ -4,12 +4,11 @@ import MapView, { Marker, PROVIDER_DEFAULT } from "react-native-maps";
 import MapViewDirections from "react-native-maps-directions";
 
 import { icons } from "@/constants";
-import { mockLandmarks } from "@/constants/mockData";
 import {
   calculateRegion,
   generateMarkersFromLandmarks,
 } from "@/lib/map";
-import { useLandmarkStore, useLocationStore } from "@/store";
+import { useLandmarkStore, useLocationStore, useNearbyStore } from "@/store";
 import { Landmark, LandmarkMarkerData } from "@/types/type";
 
 const directionsAPI = process.env.EXPO_PUBLIC_GOOGLE_API_KEY;
@@ -23,10 +22,9 @@ const Map = () => {
   } = useLocationStore();
   const { selectedLandmark, setLandmarks } = useLandmarkStore();
 
-  // Using mock data for landmarks
-  const landmarks: Landmark[] = mockLandmarks;
-  const loading = false;
-  const error = null;
+  // Live landmarks, loaded by the home screen into the shared store.
+  // Loading and errors are shown in the home list; the map stays visible meanwhile.
+  const { landmarks } = useNearbyStore();
 
   const [markers, setMarkers] = useState<LandmarkMarkerData[]>([]);
 
@@ -54,29 +52,15 @@ const Map = () => {
     userLongitude,
     region,
     markersCount: markers.length,
-    loading,
-    error,
     hasDirectionsAPI: !!directionsAPI
   });
-
-  // Only show loading if there's an actual loading state, not just missing user location
-  if (loading)
-    return (
-      <View className="flex justify-between items-center w-full">
-        <ActivityIndicator size="small" color="#000" />
-      </View>
-    );
-
-  if (error)
-    return (
-      <View className="flex justify-between items-center w-full">
-        <Text>Error: {error}</Text>
-      </View>
-    );
 
   return (
     <View style={styles.container}>
       <MapView
+        // initialRegion is only read on mount, so remount once the real location arrives
+        // (otherwise the map stays on the fallback region).
+        key={userLatitude && userLongitude ? `${userLatitude.toFixed(3)},${userLongitude.toFixed(3)}` : "no-location"}
         provider={PROVIDER_DEFAULT}
         style={styles.map}
         mapType="standard"
@@ -96,7 +80,7 @@ const Map = () => {
             }}
             title={marker.title}
             description={marker.description}
-            pinColor={selectedLandmark === +marker.id ? "red" : "blue"}
+            pinColor={selectedLandmark === marker.id ? "red" : "blue"}
           />
         ))}
 

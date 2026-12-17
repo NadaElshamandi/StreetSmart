@@ -1,4 +1,4 @@
-import * as Linking from "expo-linking";
+import * as AuthSession from "expo-auth-session";
 import * as SecureStore from "expo-secure-store";
 
 import { fetchAPI } from "@/lib/fetch";
@@ -28,10 +28,12 @@ export const tokenCache = {
   },
 };
 
-export const googleOAuth = async (startOAuthFlow: any) => {
+export const googleOAuth = async (startSSOFlow: any) => {
   try {
-    const { createdSessionId, setActive, signUp, signIn } = await startOAuthFlow({
-      redirectUrl: Linking.createURL("/(root)/tabs/home"),
+    const { createdSessionId, setActive, signUp, signIn, authSessionResult } = await startSSOFlow({
+      strategy: "oauth_google",
+      // exp://<your-ip>:8081/--/ in Expo Go, ss:// in a real build
+      redirectUrl: AuthSession.makeRedirectUri(),
     });
 
     if (createdSessionId) {
@@ -63,9 +65,17 @@ export const googleOAuth = async (startOAuthFlow: any) => {
       }
     }
 
+    // No session: say why, instead of a generic message.
+    if (authSessionResult && authSessionResult.type !== "success") {
+      return { success: false, message: `Google sign-in was not completed (${authSessionResult.type}).` };
+    }
+    const missing = signUp?.missingFields?.length ? signUp.missingFields.join(", ") : "";
+    console.log("Google OAuth: no session", { signUpStatus: signUp?.status, missing, signInStatus: signIn?.status });
     return {
       success: false,
-      message: "An error occurred while signing in with Google",
+      message: missing
+        ? `Your Clerk settings require more sign-up fields than Google provides: ${missing}. Make them optional in the Clerk dashboard (User & authentication).`
+        : `Google sign-in did not create a session (sign-up: ${signUp?.status ?? "none"}, sign-in: ${signIn?.status ?? "none"}).`,
     };
   } catch (err: any) {
     console.error("Google OAuth error:", err);
@@ -82,7 +92,7 @@ export const googleOAuth = async (startOAuthFlow: any) => {
     return {
       success: false,
       code: err.code,
-      message: err?.errors?.[0]?.longMessage || "An error occurred while signing in with Google",
+      message: err?.errors?.[0]?.longMessage || err?.message || "An error occurred while signing in with Google",
     };
   }
 };
