@@ -1,318 +1,161 @@
-import React from "react";
-import { useUser, useAuth } from "@clerk/clerk-expo";
+import { useUser } from "@clerk/clerk-expo";
+import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { router } from "expo-router";
-import { useState, useEffect } from "react";
-import {
-  Text,
-  View,
-  TouchableOpacity,
-  FlatList,
-  ActivityIndicator,
-} from "react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, FlatList, Image, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import PlaceSearchInput from "@/components/PlaceSearchInput";
-import Map from "@/components/Map";
+import EmptyState from "@/components/EmptyState";
 import LandmarkCard from "@/components/LandmarkCard";
+import Map from "@/components/Map";
+import PlaceSearchInput from "@/components/PlaceSearchInput";
 import { icons } from "@/constants";
-import { useLocationStore, useFavoritesStore, useNearbyStore } from "@/store";
+import { colors, fonts, radius, SCREEN_BOTTOM_PADDING, shadow, space, type } from "@/constants/theme";
+import { useFavoritesStore, useLocationStore, useNearbyStore } from "@/store";
 import { Landmark } from "@/types/type";
+
+const MAX_CARDS = 10;
+
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+};
 
 const Home = () => {
   const { user, isLoaded } = useUser();
-  const { signOut, isSignedIn } = useAuth();
-
-  const { setUserLocation, setDestinationLocation } = useLocationStore();
+  const { setUserLocation, setDestinationLocation, userLatitude, userLongitude, userAddress } = useLocationStore();
   const { addToFavorites, removeFromFavorites, isFavorite } = useFavoritesStore();
-
-  // Debug user data with more detailed logging
-  useEffect(() => {
-    console.log("=== HOME SCREEN DEBUG ===");
-    console.log("isLoaded:", isLoaded);
-    console.log("isSignedIn:", isSignedIn);
-    console.log("user exists:", !!user);
-    
-    if (isLoaded && user) {
-      console.log("User data:", {
-        id: user.id,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        fullName: user.fullName,
-        emailAddress: user.primaryEmailAddress?.emailAddress,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-      });
-    } else if (isLoaded && !user) {
-      console.log("User is loaded but no user data available");
-    } else {
-      console.log("User data is still loading...");
-    }
-  }, [isLoaded, user, isSignedIn]);
-
-  const handleSignOut = async () => {
-    try {
-      await signOut();
-      router.replace("/(auth)/welcome");
-    } catch (error) {
-      console.error("Sign out error:", error);
-      // Force navigation even if sign out fails
-      router.replace("/(auth)/welcome");
-    }
-  };
-
-  const [hasPermission, setHasPermission] = useState<boolean>(false);
-
-  // Live landmarks near the user (Google Places via /(api)/landmarks)
   const { landmarks, loading, error: landmarksError, load } = useNearbyStore();
-  const { userLatitude, userLongitude } = useLocationStore();
+  const [locationDenied, setLocationDenied] = useState(false);
 
-  useEffect(() => {
-    if (userLatitude && userLongitude) load(userLatitude, userLongitude);
-  }, [userLatitude, userLongitude, load]);
-
+  // Ask for location once, then remember where the user is.
   useEffect(() => {
     (async () => {
-      let { status } = await Location.requestForegroundPermissionsAsync();
+      const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") {
-        setHasPermission(false);
+        setLocationDenied(true);
         return;
       }
-
-      let location = await Location.getCurrentPositionAsync({});
-
-      const address = await Location.reverseGeocodeAsync({
-        latitude: location.coords?.latitude!,
-        longitude: location.coords?.longitude!,
+      const location = await Location.getCurrentPositionAsync({});
+      const [place] = await Location.reverseGeocodeAsync({
+        latitude: location.coords.latitude,
+        longitude: location.coords.longitude,
       });
-
       setUserLocation({
-        latitude: location.coords?.latitude,
-        longitude: location.coords?.longitude,
-        address: `${address[0].name}, ${address[0].region}`,
+        latitude: location.coords.latitude,
+        longitude: location.coords.longitude,
+        address: [place?.district || place?.name, place?.city || place?.region].filter(Boolean).join(", "),
       });
     })();
   }, [setUserLocation]);
 
-  const handleDestinationPress = (location: {
-    latitude: number;
-    longitude: number;
-    address: string;
-  }) => {
-    setDestinationLocation(location);
-    // Navigate to directions/map view instead of find-ride
+  // Live landmarks near the user (via /(api)/landmarks).
+  useEffect(() => {
+    if (userLatitude && userLongitude) load(userLatitude, userLongitude);
+  }, [userLatitude, userLongitude, load]);
+
+  const goTo = (latitude: number, longitude: number, address: string) => {
+    setDestinationLocation({ latitude, longitude, address });
     router.push("/(root)/FindDirections");
   };
 
-  const handleLandmarkPress = (landmark: Landmark) => {
-    // Set the landmark as destination and navigate to directions
-    setDestinationLocation({
-      latitude: landmark.latitude,
-      longitude: landmark.longitude,
-      address: landmark.address,
-    });
-    router.push("/(root)/FindDirections");
-  };
+  const toggleFavorite = (landmark: Landmark) =>
+    isFavorite(landmark.id) ? removeFromFavorites(landmark.id) : addToFavorites(landmark);
 
-  const handleFavoritePress = (landmark: Landmark) => {
-    if (isFavorite(landmark.id)) {
-      removeFromFavorites(landmark.id);
-    } else {
-      addToFavorites(landmark);
-    }
-  };
+  const firstName =
+    user?.firstName || user?.fullName?.split(" ")[0] || user?.primaryEmailAddress?.emailAddress?.split("@")[0] || "there";
+  const avatar = user?.externalAccounts?.[0]?.imageUrl ?? user?.imageUrl;
 
-  // Get the user's name for welcome message with better debugging
-  const getUserName = () => {
-    console.log("getUserName called - isLoaded:", isLoaded, "user:", !!user);
-    
-    if (!isLoaded) {
-      console.log("User data not loaded yet");
-      return "...";
-    }
-    
-    if (!user) {
-      console.log("No user data available");
-      return "there";
-    }
-    
-    // Try firstName first, then fallback to fullName, then email
-    if (user.firstName) {
-      console.log("Using firstName:", user.firstName);
-      return user.firstName;
-    } else if (user.fullName) {
-      const firstName = user.fullName.split(' ')[0];
-      console.log("Using first part of fullName:", firstName);
-      return firstName;
-    } else if (user.primaryEmailAddress?.emailAddress) {
-      const emailName = user.primaryEmailAddress.emailAddress.split('@')[0];
-      console.log("Using email username:", emailName);
-      return emailName;
-    }
-    
-    console.log("No name found, using fallback");
-    return "there";
-  };
-
-  // Show loading state while user data is loading
   if (!isLoaded) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#F6F8FA', justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color="#3B82F6" />
-        <Text style={{ marginTop: 16, fontSize: 16, color: '#6B7280' }}>Loading...</Text>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </SafeAreaView>
     );
   }
 
+  const listEmpty = locationDenied ? (
+    <EmptyState
+      icon="location-outline"
+      title="Location is off"
+      message="Turn on location for StreetSmart in your phone's settings to see places around you."
+    />
+  ) : loading || (!userLatitude && !landmarksError) ? (
+    <EmptyState icon="compass-outline" title="Looking around you…" loading />
+  ) : landmarksError ? (
+    <EmptyState icon="cloud-offline-outline" tone="danger" title="Couldn't load nearby places" message={landmarksError} />
+  ) : (
+    <EmptyState icon="map-outline" title="Nothing nearby yet" message="No sights within 3 km. Try searching for a place instead." />
+  );
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#F6F8FA' }}>
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.background }}>
       <FlatList
-        data={landmarks?.slice(0, 5)}
+        data={landmarks.slice(0, MAX_CARDS)}
+        keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <LandmarkCard
             item={{ ...item, is_favorite: isFavorite(item.id) }}
-            onPress={handleLandmarkPress}
-            onFavoritePress={handleFavoritePress}
+            onPress={(l) => goTo(l.latitude, l.longitude, l.address || l.name)}
+            onFavoritePress={toggleFavorite}
           />
         )}
-        keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingBottom: 100,
-        }}
-        ListEmptyComponent={() => (
-          <View style={{
-            flex: 1,
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            paddingTop: 40,
-          }}>
-            {!loading ? (
-              <>
-                <Text style={{
-                  fontSize: 18,
-                  fontWeight: 'bold',
-                  color: '#9CA3AF',
-                  marginTop: 40,
-                }}>
-                  {landmarksError ? "Couldn't load nearby places" : "No landmarks found"}
-                </Text>
-                <Text style={{
-                  fontSize: 14,
-                  color: '#6B7280',
-                  marginTop: 8,
-                }}>
-                  {landmarksError
-                    ? landmarksError
-                    : userLatitude
-                      ? "Nothing within 3 km yet. Try another area."
-                      : "Allow location access to see places near you."}
-                </Text>
-              </>
-            ) : (
-              <ActivityIndicator size="small" color="#000" />
-            )}
-          </View>
-        )}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: SCREEN_BOTTOM_PADDING }}
+        ListEmptyComponent={listEmpty}
         ListHeaderComponent={
-          <>
-            {/* Enhanced Header with Welcome and Sign Out */}
-            <View style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginVertical: 20,
-              marginHorizontal: 20,
-            }}>
+          <View>
+            {/* Greeting + avatar (opens Profile) */}
+            <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: space.xl, paddingTop: space.lg }}>
               <View style={{ flex: 1 }}>
-                <Text style={{
-                  fontSize: 28,
-                  fontWeight: '800',
-                  color: '#111827',
-                  marginBottom: 4,
-                }}>
-                  Welcome {getUserName()}! 👋
-                </Text>
-                <Text style={{
-                  fontSize: 16,
-                  color: '#6B7280',
-                  fontWeight: '500',
-                }}>
-                  Ready to explore amazing places?
+                <Text style={type.caption}>{greeting()}</Text>
+                <Text style={[type.display, { marginTop: 2 }]} numberOfLines={1}>
+                  {firstName} 👋
                 </Text>
               </View>
-              <TouchableOpacity
-                onPress={handleSignOut}
-                style={{
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  backgroundColor: 'white',
-                  shadowColor: '#000',
-                  shadowOffset: {
-                    width: 0,
-                    height: 1,
-                  },
-                  shadowOpacity: 0.2,
-                  shadowRadius: 2,
-                  elevation: 3,
-                }}
-              >
-                <Text style={{
-                  color: '#EF4444',
-                  fontWeight: 'bold',
-                  fontSize: 16,
-                }}>×</Text>
+              <TouchableOpacity onPress={() => router.push("/(root)/tabs/profile")} accessibilityLabel="Open profile">
+                {avatar ? (
+                  <Image source={{ uri: avatar }} style={{ width: 44, height: 44, borderRadius: 22 }} />
+                ) : (
+                  <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}>
+                    <Text style={{ fontFamily: fonts.bold, color: colors.primary, fontSize: 18 }}>{firstName.charAt(0).toUpperCase()}</Text>
+                  </View>
+                )}
               </TouchableOpacity>
             </View>
 
-            {/* Search Input */}
-            <View style={{ marginHorizontal: 20, marginBottom: 20 }}>
-              <PlaceSearchInput
-                icon={icons.search}
-                handlePress={handleDestinationPress}
-              />
-            </View>
-
-            {/* Current Location Section */}
-            <View style={{ marginHorizontal: 20 }}>
-              <Text style={{
-                fontSize: 20,
-                fontWeight: 'bold',
-                color: '#111827',
-                marginTop: 20,
-                marginBottom: 12,
-              }}>
-                Your current location
-              </Text>
-              
-              <View style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                backgroundColor: 'transparent',
-                height: 300,
-                borderRadius: 12,
-                overflow: 'hidden',
-              }}>
-                <Map />
+            {/* Where am I */}
+            {!!userAddress && (
+              <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: space.xl, marginTop: space.sm }}>
+                <Ionicons name="location" size={14} color={colors.primary} />
+                <Text style={[type.caption, { marginLeft: 4 }]} numberOfLines={1}>
+                  {userAddress}
+                </Text>
               </View>
+            )}
+
+            {/* Search */}
+            <View style={{ paddingHorizontal: space.xl, marginTop: space.lg }}>
+              <PlaceSearchInput icon={icons.search} handlePress={({ latitude, longitude, address }) => goTo(latitude, longitude, address)} />
             </View>
 
-            {/* Nearby Landmarks Section */}
-            <Text style={{
-              fontSize: 20,
-              fontWeight: 'bold',
-              color: '#111827',
-              marginTop: 20,
-              marginBottom: 12,
-              marginHorizontal: 20,
-            }}>
-              Nearby destinations
-            </Text>
-          </>
+            {/* Map */}
+            <View style={[{ marginHorizontal: space.xl, marginTop: space.xl, height: 220, borderRadius: radius.xl, overflow: "hidden", backgroundColor: colors.primarySoft }, shadow.sm]}>
+              <Map />
+            </View>
+
+            {/* Section title */}
+            <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: space.xl, marginTop: space.xxl, marginBottom: space.md }}>
+              <Text style={type.title}>Nearby destinations</Text>
+              {landmarks.length > 0 && (
+                <Text style={type.caption}>
+                  {Math.min(landmarks.length, MAX_CARDS)} within 3 km
+                </Text>
+              )}
+            </View>
+          </View>
         }
       />
     </SafeAreaView>

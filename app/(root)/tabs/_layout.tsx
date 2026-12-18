@@ -1,34 +1,28 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { Image, ImageSourcePropType, View, Text } from "react-native";
+import { ComponentProps } from "react";
+import { Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { icons } from "@/constants";
+import { colors, fonts, shadow, TAB_BAR_HEIGHT } from "@/constants/theme";
 
-const TabIcon = ({
-  source,
-  focused,
-  title,
-}: {
-  source: ImageSourcePropType;
-  focused: boolean;
-  title: string;
-}) => (
-  <View className="flex items-center justify-center gap-1">
+type IconName = ComponentProps<typeof Ionicons>["name"];
+
+const TabIcon = ({ name, focused, title }: { name: IconName; focused: boolean; title: string }) => (
+  <View style={{ alignItems: "center", justifyContent: "center", width: 72, paddingTop: 6 }}>
     <View
-      className={`w-6 h-6 items-center justify-center ${
-        focused ? "opacity-100" : "opacity-60"
-      }`}
+      style={{
+        paddingHorizontal: 16,
+        paddingVertical: 4,
+        borderRadius: 999,
+        backgroundColor: focused ? colors.primarySoft : "transparent",
+      }}
     >
-      <Image
-        source={source}
-        tintColor={focused ? "white" : "#A0A0A0"}
-        resizeMode="contain"
-        className="w-6 h-6"
-      />
+      <Ionicons name={focused ? name : (`${name}-outline` as IconName)} size={22} color={focused ? colors.primary : colors.subtle} />
     </View>
     <Text
-      className={`text-[10px] font-medium ${
-        focused ? "text-white" : "text-white opacity-60"
-      }`}
+      numberOfLines={1}
+      style={{ fontFamily: focused ? fonts.semibold : fonts.medium, fontSize: 11, marginTop: 3, color: focused ? colors.primary : colors.subtle }}
     >
       {title}
     </Text>
@@ -36,88 +30,43 @@ const TabIcon = ({
 );
 
 export default function Layout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       initialRouteName="home"
       screenOptions={{
+        headerShown: false,
         tabBarShowLabel: false,
+        tabBarHideOnKeyboard: true,
         tabBarStyle: {
-          backgroundColor: "#1A1A1A",
-          borderTopWidth: 0,
-          paddingTop: 12,
-          paddingBottom: 12,
-          paddingHorizontal: 20,
-          height: 70,
-          width: "100%",
           position: "absolute",
-          bottom: 0,
-          left: 0,
-          flexDirection: "row",
-          justifyContent: "center",
-          alignItems: "center",
-          shadowColor: "#000",
-          shadowOffset: {
-            width: 0,
-            height: -2,
-          },
-          shadowOpacity: 0.3,
-          shadowRadius: 8,
-          elevation: 10,
-        },
-        tabBarItemStyle: {
-          flex: 1,
-          marginHorizontal: 30,
+          backgroundColor: colors.surface,
+          borderTopWidth: 0,
+          height: TAB_BAR_HEIGHT + insets.bottom,
+          paddingTop: 6,
+          paddingBottom: insets.bottom,
+          ...shadow.md,
         },
       }}
     >
       <Tabs.Screen
         name="home"
-        options={{
-          title: "Home",
-          headerShown: false,
-          tabBarIcon: ({ focused }) => (
-            <TabIcon source={icons.home} focused={focused} title="Home" />
-          ),
-        }}
+        options={{ title: "Explore", tabBarIcon: ({ focused }) => <TabIcon name="compass" focused={focused} title="Explore" /> }}
       />
       <Tabs.Screen
         name="wishlist"
-        options={{
-          title: "Wishlist",
-          headerShown: false,
-          tabBarIcon: ({ focused }) => (
-            <TabIcon source={icons.wishlist} focused={focused} title="Wishlist" />
-          ),
-        }}
+        options={{ title: "Saved", tabBarIcon: ({ focused }) => <TabIcon name="heart" focused={focused} title="Saved" /> }}
       />
       <Tabs.Screen
         name="notifications"
-        options={{
-          title: "Notifications",
-          headerShown: false,
-          tabBarIcon: ({ focused }) => (
-            <TabIcon source={icons.notification} focused={focused} title="Alerts" />
-          ),
-        }}
+        options={{ title: "Alerts", tabBarIcon: ({ focused }) => <TabIcon name="notifications" focused={focused} title="Alerts" /> }}
       />
       <Tabs.Screen
         name="profile"
-        options={{
-          title: "Profile",
-          headerShown: false,
-          tabBarIcon: ({ focused }) => (
-            <TabIcon source={icons.profile} focused={focused} title="Profile" />
-          ),
-        }}
+        options={{ title: "Profile", tabBarIcon: ({ focused }) => <TabIcon name="person" focused={focused} title="Profile" /> }}
       />
-      <Tabs.Screen
-        name="Directions"
-        options={{
-          title: "Directions",
-          headerShown: false,
-          href: null,
-        }}
-      />
+      <Tabs.Screen name="Directions" options={{ title: "Directions", href: null }} />
     </Tabs>
   );
 }

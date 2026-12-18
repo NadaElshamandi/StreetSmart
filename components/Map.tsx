@@ -56,13 +56,6 @@ const Map = ({ showRoute = false }: { showRoute?: boolean }) => {
     destinationLongitude,
   });
 
-  // Debug logging
-  console.log("Map component rendering with:", {
-    userLatitude,
-    userLongitude,
-    region,
-    markersCount: markers.length,
-  });
 
   return (
     <View style={styles.container}>
@@ -78,8 +71,7 @@ const Map = ({ showRoute = false }: { showRoute?: boolean }) => {
         initialRegion={region}
         showsUserLocation={true}
         userInterfaceStyle="light"
-        onMapReady={() => console.log("Map is ready!")}
-        onRegionChange={(region) => console.log("Region changed:", region)}
+        toolbarEnabled={false}
       >
         {markers.map((marker, index) => (
           <Marker
@@ -90,7 +82,7 @@ const Map = ({ showRoute = false }: { showRoute?: boolean }) => {
             }}
             title={marker.title}
             description={marker.description}
-            pinColor={selectedLandmark === marker.id ? "red" : "blue"}
+            pinColor={selectedLandmark === marker.id ? "red" : "azure"}
           />
         ))}
 

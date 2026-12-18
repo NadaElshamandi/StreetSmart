@@ -1,219 +1,118 @@
-import { Image, Text, View, TouchableOpacity } from "react-native";
+// Card for a nearby place: photo (or a small map), name, category, distance, favourite.
+import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
+import { Image, Pressable, Text, TouchableOpacity, View } from "react-native";
 
-import { icons } from "@/constants";
+import { colors, fonts, radius, shadow, space, type } from "@/constants/theme";
+import { distanceMeters, formatDistance } from "@/lib/geo";
+import { useLocationStore } from "@/store";
 import { LandmarkCardProps } from "@/types/type";
 
-const LandmarkCard = ({ item, onPress, onFavoritePress }: LandmarkCardProps) => {
-  const apiKey = process.env.EXPO_PUBLIC_GEOAPIFY_API_KEY;
-  
-  // Simplified Geoapify URL without markers first, then we can add them back
-  // Prefer a real photo of the place (Wikimedia Commons); fall back to a small map.
-  const mapImageUrl = item.image_url ?? (apiKey
-    ? `https://maps.geoapify.com/v1/staticmap?style=osm-bright&width=600&height=400&center=lonlat:${item.longitude},${item.latitude}&zoom=14&apiKey=${apiKey}`
-    : null);
+const geoapifyKey = process.env.EXPO_PUBLIC_GEOAPIFY_API_KEY;
 
-  console.log('API Key exists:', !!apiKey);
-  console.log('Simplified Map URL:', mapImageUrl);
+const LandmarkCard = ({ item, onPress, onFavoritePress }: LandmarkCardProps) => {
+  const { userLatitude, userLongitude } = useLocationStore();
+  const [imageFailed, setImageFailed] = useState(false);
+
+  // Prefer a real photo (Wikimedia Commons); fall back to a small map of the spot.
+  const mapUrl = geoapifyKey
+    ? `https://maps.geoapify.com/v1/staticmap?style=osm-bright&width=300&height=300&center=lonlat:${item.longitude},${item.latitude}&zoom=15&marker=lonlat:${item.longitude},${item.latitude};color:%230286FF;size:small&apiKey=${geoapifyKey}`
+    : null;
+  const imageUrl = !imageFailed && item.image_url ? item.image_url : mapUrl;
+
+  const distance =
+    userLatitude && userLongitude
+      ? formatDistance(distanceMeters({ latitude: userLatitude, longitude: userLongitude }, item))
+      : "";
 
   return (
-    <TouchableOpacity 
+    <Pressable
       onPress={() => onPress(item)}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: 'white',
-        borderRadius: 12,
-        padding: 16,
-        marginBottom: 12,
-        marginHorizontal: 20,
-        shadowColor: '#000',
-        shadowOffset: {
-          width: 0,
-          height: 2,
+      style={({ pressed }) => [
+        {
+          flexDirection: "row",
+          alignItems: "center",
+          backgroundColor: colors.surface,
+          borderRadius: radius.lg,
+          padding: space.md,
+          marginHorizontal: space.xl,
+          marginBottom: space.md,
+          transform: [{ scale: pressed ? 0.98 : 1 }],
         },
-        shadowOpacity: 0.1,
-        shadowRadius: 3.84,
-        elevation: 5,
-      }}
+        shadow.sm,
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.name}, ${item.category}${distance ? `, ${distance} away` : ""}`}
     >
-      {/* Map Image - Left Side */}
-      {mapImageUrl ? (
-        <Image
-          source={{ uri: mapImageUrl }}
-          style={{
-            width: 80,
-            height: 90,
-            borderRadius: 8,
-            backgroundColor: '#f3f4f6', // Gray background while loading
-          }}
-          resizeMode="cover"
-          onError={(error) => {
-            console.log('Map image load error for', item.name, ':', error.nativeEvent.error);
-            console.log('Failed URL:', mapImageUrl);
-          }}
-          onLoad={() => {
-            console.log('Map image loaded successfully for:', item.name);
-          }}
-          onLoadStart={() => {
-            console.log('Map image loading started for:', item.name);
-          }}
-        />
-      ) : (
-        <View style={{
-          width: 80,
-          height: 90,
-          borderRadius: 8,
-          backgroundColor: '#e5e7eb',
-          justifyContent: 'center',
-          alignItems: 'center',
-        }}>
-          <Image 
-            source={icons.location} 
-            style={{ 
-              width: 32, 
-              height: 32, 
-              tintColor: '#9CA3AF' 
-            }} 
+      <View style={{ width: 84, height: 84, borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.primarySoft }}>
+        {imageUrl ? (
+          <Image
+            source={{ uri: imageUrl }}
+            style={{ width: "100%", height: "100%" }}
+            resizeMode="cover"
+            onError={() => setImageFailed(true)}
           />
-          <Text style={{
-            fontSize: 10,
-            color: '#6b7280',
-            textAlign: 'center',
-            marginTop: 4,
-          }}>Map</Text>
-        </View>
-      )}
-
-      {/* Content - Right Side */}
-      <View style={{ flex: 1, marginLeft: 16 }}>
-        {/* Header with title and favorite button */}
-        <View style={{
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          marginBottom: 12,
-        }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{
-              fontSize: 18,
-              fontWeight: 'bold',
-              color: '#111827',
-              marginBottom: 4,
-            }} numberOfLines={1}>
-              {item.name}
-            </Text>
-            <Text style={{
-              fontSize: 14,
-              color: '#6b7280',
-              lineHeight: 20,
-            }} numberOfLines={2}>
-              {item.description}
-            </Text>
+        ) : (
+          <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="image-outline" size={26} color={colors.primary} />
           </View>
-          
-          <TouchableOpacity
-            onPress={() => onFavoritePress(item)}
+        )}
+      </View>
+
+      <View style={{ flex: 1, marginLeft: space.md }}>
+        <Text style={[type.heading, { fontSize: 16 }]} numberOfLines={1}>
+          {item.name}
+        </Text>
+
+        <View style={{ flexDirection: "row", alignItems: "center", marginTop: 6 }}>
+          <View
             style={{
-              marginLeft: 8,
-              padding: 4,
+              backgroundColor: colors.primarySoft,
+              borderRadius: radius.pill,
+              paddingHorizontal: 8,
+              paddingVertical: 3,
             }}
           >
-            <Image
-              source={icons.wishlist}
-              style={{
-                width: 24,
-                height: 24,
-                tintColor: item.is_favorite ? "#EF4444" : "#9CA3AF",
-              }}
-              resizeMode="contain"
-            />
-          </TouchableOpacity>
-        </View>
-
-        {/* Location and Category */}
-        <View style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          marginBottom: 8,
-        }}>
-          <Image 
-            source={icons.point} 
-            style={{ 
-              width: 16, 
-              height: 16, 
-              tintColor: '#6B7280' 
-            }} 
-          />
-          <Text style={{
-            fontSize: 14,
-            color: '#6b7280',
-            marginLeft: 8,
-            flex: 1,
-          }} numberOfLines={1}>
-            {item.address}
-          </Text>
-        </View>
-
-        <View style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          marginBottom: 8,
-        }}>
-          <Text style={{
-            fontSize: 14,
-            color: '#6b7280',
-          }}>
-            {item.category}
-          </Text>
-          <Text style={{
-            fontSize: 14,
-            color: '#d1d5db',
-            marginHorizontal: 8,
-          }}>•</Text>
-          {typeof item.rating === 'number' && (
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={{
-              fontSize: 14,
-              color: '#f59e0b',
-            }}>★</Text>
-            <Text style={{
-              fontSize: 14,
-              color: '#6b7280',
-              marginLeft: 4,
-            }}>
-              {item.rating.toFixed(1)}
+            <Text style={{ fontFamily: fonts.semibold, fontSize: 11, color: colors.primary }} numberOfLines={1}>
+              {item.category}
             </Text>
           </View>
+          {!!distance && (
+            <View style={{ flexDirection: "row", alignItems: "center", marginLeft: 8 }}>
+              <Ionicons name="walk-outline" size={14} color={colors.muted} />
+              <Text style={[type.caption, { marginLeft: 2, fontSize: 12 }]}>{distance}</Text>
+            </View>
+          )}
+          {typeof item.rating === "number" && (
+            <View style={{ flexDirection: "row", alignItems: "center", marginLeft: 8 }}>
+              <Ionicons name="star" size={12} color="#F59E0B" />
+              <Text style={[type.caption, { marginLeft: 2, fontSize: 12 }]}>{item.rating.toFixed(1)}</Text>
+            </View>
           )}
         </View>
 
-        {/* Additional Info */}
-        <View style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}>
-          {item.opening_hours && (
-            <Text style={{
-              fontSize: 12,
-              color: '#6b7280',
-            }}>
-              {item.opening_hours}
-            </Text>
-          )}
-          {item.entrance_fee && (
-          <Text style={{
-            fontSize: 12,
-            color: '#059669',
-            fontWeight: '500',
-          }}>
-            {item.entrance_fee}
+        {!!item.address && (
+          <Text style={[type.caption, { marginTop: 6 }]} numberOfLines={1}>
+            {item.address}
           </Text>
-          )}
-        </View>
+        )}
       </View>
-    </TouchableOpacity>
+
+      <TouchableOpacity
+        onPress={() => onFavoritePress(item)}
+        hitSlop={10}
+        style={{ alignSelf: "flex-start", padding: 4, marginLeft: 4 }}
+        accessibilityRole="button"
+        accessibilityLabel={item.is_favorite ? "Remove from wishlist" : "Save to wishlist"}
+      >
+        <Ionicons
+          name={item.is_favorite ? "heart" : "heart-outline"}
+          size={22}
+          color={item.is_favorite ? colors.heart : colors.subtle}
+        />
+      </TouchableOpacity>
+    </Pressable>
   );
 };
 
-export default LandmarkCard; 
+export default LandmarkCard;

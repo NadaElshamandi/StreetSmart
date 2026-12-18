@@ -7,6 +7,8 @@ import Map from "@/components/Map";
 import PlaceSearchInput from "@/components/PlaceSearchInput";
 import { useLocationStore, useRouteStore } from "@/store";
 import { formatRoute } from "@/lib/directions";
+import { Ionicons } from "@expo/vector-icons";
+import { colors, fonts, radius, shadow, space, TAB_BAR_HEIGHT, type } from "@/constants/theme";
 import { icons } from "@/constants";
 
 const { height: screenHeight } = Dimensions.get('window');
@@ -97,33 +99,43 @@ const Directions = () => {
       </View>
 
       {/* Route summary: distance, time, walk/drive */}
-      <View style={{
-        position: 'absolute', left: 20, right: 20, bottom: 110, zIndex: 10,
-        backgroundColor: 'white', borderRadius: 16, padding: 16,
-        shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.2, shadowRadius: 4, elevation: 6,
-      }}>
-        <Text numberOfLines={1} style={{ fontSize: 13, color: '#6B7280', marginBottom: 4 }}>
-          To {destinationAddress ?? "your destination"}
-        </Text>
-        <Text style={{ fontSize: 20, fontWeight: '700', color: '#111827', marginBottom: 12 }}>
-          {loading ? "Finding a route…" : error ? "No route" : route ? formatRoute(route) : "Choose a destination"}
+      <View style={[{
+        position: 'absolute', left: space.lg, right: space.lg, bottom: TAB_BAR_HEIGHT + space.xl, zIndex: 10,
+        backgroundColor: colors.surface, borderRadius: radius.xl, padding: space.xl,
+      }, shadow.md]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="flag" size={18} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1, marginLeft: space.md }}>
+            <Text style={type.caption}>Destination</Text>
+            <Text numberOfLines={1} style={[type.bodyMedium, { color: colors.ink }]}>
+              {destinationAddress ?? "Choose a destination"}
+            </Text>
+          </View>
+        </View>
+
+        <Text style={[type.display, { marginTop: space.lg }]}>
+          {loading ? "Finding a route…" : error ? "No route found" : route ? formatRoute(route) : "—"}
         </Text>
         {error && !loading && (
-          <Text style={{ fontSize: 13, color: '#DC2626', marginBottom: 12 }}>{error}</Text>
+          <Text style={[type.caption, { color: colors.danger, marginTop: 4 }]}>{error}</Text>
         )}
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {(["walk", "drive"] as const).map((m) => (
+
+        <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.lg }}>
+          {([["walk", "walk", "Walk"], ["drive", "car", "Drive"]] as const).map(([m, iconName, label]) => (
             <TouchableOpacity
               key={m}
               onPress={() => setMode(m)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: mode === m }}
               style={{
-                flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center',
-                backgroundColor: mode === m ? '#0286FF' : '#F3F4F6',
+                flex: 1, flexDirection: 'row', paddingVertical: 12, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center',
+                backgroundColor: mode === m ? colors.primary : colors.background,
               }}
             >
-              <Text style={{ fontWeight: '600', color: mode === m ? 'white' : '#374151' }}>
-                {m === "walk" ? "Walk" : "Drive"}
-              </Text>
+              <Ionicons name={mode === m ? iconName : (`${iconName}-outline` as const)} size={18} color={mode === m ? 'white' : colors.text} />
+              <Text style={{ fontFamily: fonts.semibold, marginLeft: 6, color: mode === m ? 'white' : colors.text }}>{label}</Text>
             </TouchableOpacity>
           ))}
         </View>

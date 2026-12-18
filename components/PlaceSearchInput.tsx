@@ -6,7 +6,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Image, Keyboard, Text, TextInput, TouchableOpacity, View } from "react-native";
 
+import { Ionicons } from "@expo/vector-icons";
+
 import { icons } from "@/constants";
+import { colors, fonts, radius } from "@/constants/theme";
 import { fetchAPI } from "@/lib/fetch";
 import { useLocationStore } from "@/store";
 import { GoogleInputProps } from "@/types/type";
@@ -67,15 +70,15 @@ const PlaceSearchInput = ({ icon, initialLocation, textInputBackgroundColor, han
         style={{
           flexDirection: "row",
           alignItems: "center",
-          height: 50,
+          height: 52,
           borderWidth: 1,
-          borderColor: "#ccc",
-          borderRadius: 8,
-          backgroundColor: textInputBackgroundColor || "#f5f5f5",
-          paddingHorizontal: 15,
+          borderColor: open ? colors.primary : colors.border,
+          borderRadius: radius.lg,
+          backgroundColor: textInputBackgroundColor || colors.surface,
+          paddingHorizontal: 14,
         }}
       >
-        <Image source={icon ? icon : icons.search} style={{ width: 20, height: 20 }} resizeMode="contain" />
+        <Image source={icon ? icon : icons.search} style={{ width: 20, height: 20, tintColor: colors.muted }} resizeMode="contain" />
         <TextInput
           value={text}
           onChangeText={(t) => {
@@ -84,21 +87,30 @@ const PlaceSearchInput = ({ icon, initialLocation, textInputBackgroundColor, han
           }}
           onFocus={() => setOpen(true)}
           placeholder={initialLocation ?? "Where do you want to go?"}
-          placeholderTextColor="#666"
+          placeholderTextColor={colors.subtle}
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="search"
-          style={{ flex: 1, height: "100%", marginLeft: 10, fontSize: 16, color: "#000" }}
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          style={{ flex: 1, height: "100%", marginLeft: 10, fontSize: 15, fontFamily: fonts.medium, color: colors.ink }}
         />
-        {loading && <ActivityIndicator size="small" color="#666" />}
+        {loading ? (
+          <ActivityIndicator size="small" color={colors.primary} />
+        ) : text.length > 0 ? (
+          <TouchableOpacity onPress={() => { setText(""); setResults([]); }} hitSlop={10} accessibilityLabel="Clear search">
+            <Ionicons name="close-circle" size={18} color={colors.subtle} />
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       {showList && (
         <View
           style={{
             marginTop: 5,
-            backgroundColor: "white",
-            borderRadius: 8,
+            backgroundColor: colors.surface,
+            borderRadius: radius.lg,
+            borderWidth: 1,
+            borderColor: colors.border,
             maxHeight: 240,
             overflow: "hidden",
             shadowColor: "#000",
@@ -109,24 +121,27 @@ const PlaceSearchInput = ({ icon, initialLocation, textInputBackgroundColor, han
           }}
         >
           {error ? (
-            <Text style={{ padding: 13, color: "#DC2626" }}>{error}</Text>
+            <Text style={{ padding: 13, color: colors.danger, fontFamily: fonts.medium }}>{error}</Text>
           ) : results.length === 0 ? (
-            <Text style={{ padding: 13, color: "#6B7280" }}>No places found</Text>
+            <Text style={{ padding: 13, color: colors.muted, fontFamily: fonts.medium }}>No places found</Text>
           ) : (
             results.map((s, i) => (
               <TouchableOpacity
                 key={s.id}
                 onPress={() => select(s)}
-                style={{ padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: "#eee" }}
+                style={{ flexDirection: "row", alignItems: "center", padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}
               >
-                <Text numberOfLines={1} style={{ fontSize: 15, color: "#111827", fontWeight: "500" }}>
-                  {s.title}
-                </Text>
-                {!!s.subtitle && (
-                  <Text numberOfLines={1} style={{ fontSize: 13, color: "#6B7280", marginTop: 2 }}>
-                    {s.subtitle}
+                <Ionicons name="location-outline" size={18} color={colors.primary} />
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <Text numberOfLines={1} style={{ fontSize: 15, color: colors.ink, fontFamily: fonts.semibold }}>
+                    {s.title}
                   </Text>
-                )}
+                  {!!s.subtitle && (
+                    <Text numberOfLines={1} style={{ fontSize: 13, color: colors.muted, fontFamily: fonts.regular, marginTop: 2 }}>
+                      {s.subtitle}
+                    </Text>
+                  )}
+                </View>
               </TouchableOpacity>
             ))
           )}
