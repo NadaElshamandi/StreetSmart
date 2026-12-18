@@ -6,9 +6,11 @@ import { KeyboardAvoidingView, Platform, Text, TouchableOpacity, View } from "re
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import Map from "@/components/Map";
-import { colors, radius, shadow, space, type } from "@/constants/theme";
+import { radius, space, useTheme } from "@/constants/theme";
 
-const DirectionsLayout = ({ title, children }: { title: string; snapPoints?: string[]; children: React.ReactNode }) => (
+const DirectionsLayout = ({ title, children }: { title: string; snapPoints?: string[]; children: React.ReactNode }) => {
+  const { colors, type, shadow } = useTheme();
+  return (
   <View style={{ flex: 1, backgroundColor: colors.background }}>
     <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
       <Map />
@@ -45,6 +47,7 @@ const DirectionsLayout = ({ title, children }: { title: string; snapPoints?: str
       </KeyboardAvoidingView>
     </SafeAreaView>
   </View>
-);
+  );
+};
 
 export default DirectionsLayout;

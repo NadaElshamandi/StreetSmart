@@ -8,6 +8,10 @@ import { useEffect } from "react";
 import "react-native-reanimated";
 import { LogBox } from "react-native";
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { StatusBar } from "expo-status-bar";
+import { ThemeProvider, DarkTheme, DefaultTheme } from "@react-navigation/native";
+
+import { useTheme } from "@/constants/theme";
 
 import { tokenCache } from "../lib/auth";
 
@@ -67,11 +71,20 @@ function RootLayoutNav() {
     }
   }, [isLoaded, isSignedIn]);
 
+  // Status bar text and screen-transition backgrounds follow the app's light/dark setting.
+  const { colors, isDark } = useTheme();
+  const navTheme = isDark
+    ? { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.background, card: colors.surface } }
+    : { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.background, card: colors.surface } };
+
   return (
+    <ThemeProvider value={navTheme}>
+    <StatusBar style={isDark ? "light" : "dark"} />
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(root)" />
       <Stack.Screen name="index" />
     </Stack>
+    </ThemeProvider>
   );
 }

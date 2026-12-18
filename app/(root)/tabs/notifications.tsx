@@ -3,7 +3,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import EmptyState from "@/components/EmptyState";
 import ScreenHeader from "@/components/ScreenHeader";
-import { colors, radius, SCREEN_BOTTOM_PADDING, shadow, space, type } from "@/constants/theme";
+import { SCREEN_BOTTOM_PADDING, radius, space, useTheme } from "@/constants/theme";
 
 interface Notice {
   id: string;
@@ -12,6 +12,7 @@ interface Notice {
 }
 
 const Notifications = () => {
+  const { colors, type, shadow } = useTheme();
   // No notification source yet; the list renders real items once one exists.
   const notices: Notice[] = [];
 

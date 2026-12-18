@@ -11,7 +11,7 @@ import LandmarkCard from "@/components/LandmarkCard";
 import Map from "@/components/Map";
 import PlaceSearchInput from "@/components/PlaceSearchInput";
 import { icons } from "@/constants";
-import { colors, fonts, radius, SCREEN_BOTTOM_PADDING, shadow, space, type } from "@/constants/theme";
+import { SCREEN_BOTTOM_PADDING, fonts, radius, space, useTheme } from "@/constants/theme";
 import { useFavoritesStore, useLocationStore, useNearbyStore } from "@/store";
 import { Landmark } from "@/types/type";
 
@@ -23,6 +23,7 @@ const greeting = () => {
 };
 
 const Home = () => {
+  const { colors, type, shadow } = useTheme();
   const { user, isLoaded } = useUser();
   const { setUserLocation, setDestinationLocation, userLatitude, userLongitude, userAddress } = useLocationStore();
   const { addToFavorites, removeFromFavorites, isFavorite } = useFavoritesStore();

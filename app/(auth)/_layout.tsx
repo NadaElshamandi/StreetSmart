@@ -1,5 +1,6 @@
 import { Redirect, Stack } from 'expo-router'
 import { useAuth } from '@clerk/clerk-expo'
+import { StatusBar } from 'expo-status-bar'
 
 export default function AuthLayout() {
   const { isSignedIn, isLoaded } = useAuth()
@@ -13,7 +14,10 @@ export default function AuthLayout() {
     return <Redirect href={'/(root)/tabs/home'} />
   }
 
+  // Sign-in screens are designed light-only, so keep dark status-bar text here even in dark mode.
   return (
+    <>
+    <StatusBar style="dark" />
     <Stack>
       <Stack.Screen 
         name="welcome" 
@@ -28,5 +32,6 @@ export default function AuthLayout() {
         options={{ headerShown: false }} 
       />
     </Stack>
+    </>
   );
 }

@@ -6,12 +6,15 @@ import { Alert, Image, ScrollView, Text, TouchableOpacity, View } from "react-na
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import ScreenHeader from "@/components/ScreenHeader";
-import { colors, fonts, radius, SCREEN_BOTTOM_PADDING, shadow, space, type } from "@/constants/theme";
+import { SCREEN_BOTTOM_PADDING, fonts, radius, space, useTheme } from "@/constants/theme";
+import { Appearance, useAppearanceStore } from "@/constants/theme";
 import { useFavoritesStore } from "@/store";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
-const InfoRow = ({ icon, label, value, last }: { icon: IconName; label: string; value?: string | null; last?: boolean }) => (
+const InfoRow = ({ icon, label, value, last }: { icon: IconName; label: string; value?: string | null; last?: boolean }) => {
+  const { colors, type } = useTheme();
+  return (
   <View
     style={{
       flexDirection: "row",
@@ -40,9 +43,18 @@ const InfoRow = ({ icon, label, value, last }: { icon: IconName; label: string; 
       </Text>
     </View>
   </View>
-);
+  );
+};
+
+const APPEARANCE_OPTIONS: { value: Appearance; label: string; icon: IconName }[] = [
+  { value: "system", label: "System", icon: "phone-portrait-outline" },
+  { value: "light", label: "Light", icon: "sunny-outline" },
+  { value: "dark", label: "Dark", icon: "moon-outline" },
+];
 
 const Profile = () => {
+  const { colors, type, shadow } = useTheme();
+  const { appearance, setAppearance } = useAppearanceStore();
   const { user } = useUser();
   const { signOut } = useAuth();
   const savedCount = useFavoritesStore((s) => s.favorites.length);
@@ -108,6 +120,34 @@ const Profile = () => {
           <InfoRow icon="person-outline" label="Last name" value={user?.lastName} />
           <InfoRow icon="mail-outline" label="Email" value={email} />
           <InfoRow icon="call-outline" label="Phone" value={user?.primaryPhoneNumber?.phoneNumber} last />
+        </View>
+
+        {/* Appearance: System / Light / Dark, saved on the device */}
+        <Text style={[type.label, { marginTop: space.xxl, marginBottom: space.sm, marginLeft: space.xs }]}>Appearance</Text>
+        <View style={[{ flexDirection: "row", backgroundColor: colors.surface, borderRadius: radius.lg, padding: 4 }, shadow.sm]}>
+          {APPEARANCE_OPTIONS.map((o) => {
+            const selected = appearance === o.value;
+            return (
+              <TouchableOpacity
+                key={o.value}
+                onPress={() => setAppearance(o.value)}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                style={{
+                  flex: 1,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  paddingVertical: 10,
+                  borderRadius: radius.md,
+                  backgroundColor: selected ? colors.primary : "transparent",
+                }}
+              >
+                <Ionicons name={o.icon} size={16} color={selected ? "white" : colors.muted} />
+                <Text style={{ fontFamily: fonts.semibold, fontSize: 13, marginLeft: 6, color: selected ? "white" : colors.text }}>{o.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         {/* Sign out lives here now, not as an "×" on the home screen */}

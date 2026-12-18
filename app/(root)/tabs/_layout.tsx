@@ -4,11 +4,13 @@ import { ComponentProps } from "react";
 import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { colors, fonts, shadow, TAB_BAR_HEIGHT } from "@/constants/theme";
+import { TAB_BAR_HEIGHT, fonts, useTheme } from "@/constants/theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
-const TabIcon = ({ name, focused, title }: { name: IconName; focused: boolean; title: string }) => (
+const TabIcon = ({ name, focused, title }: { name: IconName; focused: boolean; title: string }) => {
+  const { colors } = useTheme();
+  return (
   <View style={{ alignItems: "center", justifyContent: "center", width: 72, paddingTop: 6 }}>
     <View
       style={{
@@ -27,10 +29,12 @@ const TabIcon = ({ name, focused, title }: { name: IconName; focused: boolean; t
       {title}
     </Text>
   </View>
-);
+  );
+};
 
 export default function Layout() {
   const insets = useSafeAreaInsets();
+  const { colors, shadow } = useTheme();
 
   return (
     <Tabs

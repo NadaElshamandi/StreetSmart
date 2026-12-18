@@ -2,7 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Text, View, StyleSheet } from "react-native";
 import MapView, { Marker, Polyline, PROVIDER_DEFAULT } from "react-native-maps";
 
+import { Ionicons } from "@expo/vector-icons";
+
 import { icons } from "@/constants";
+import { DARK_MAP_STYLE, useTheme } from "@/constants/theme";
 import {
   calculateRegion,
   generateMarkersFromLandmarks,
@@ -11,7 +14,18 @@ import { useLandmarkStore, useLocationStore, useNearbyStore, useRouteStore } fro
 import { Landmark, LandmarkMarkerData } from "@/types/type";
 
 // showRoute: draw the walking/driving route (Directions screen only).
+// Map pin in the StreetSmart logo blue (custom view, so the exact colour shows on Android too).
+const Pin = ({ color, size = 34 }: { color: string; size?: number }) => (
+  <View style={{ alignItems: "center", justifyContent: "flex-end", width: size, height: size }}>
+    <View style={{ position: "absolute", top: size * 0.18, width: size * 0.38, height: size * 0.38, borderRadius: size, backgroundColor: "white" }} />
+    <Ionicons name="location" size={size} color={color} />
+  </View>
+);
+
 const Map = ({ showRoute = false }: { showRoute?: boolean }) => {
+  const { colors, isDark } = useTheme();
+  // Custom marker views are snapshotted on Android; keep re-rendering briefly so the icon font is in the snapshot.
+  const [tracksViews, setTracksViews] = useState(true);
   const {
     userLongitude,
     userLatitude,
@@ -46,6 +60,9 @@ const Map = ({ showRoute = false }: { showRoute?: boolean }) => {
 
       setMarkers(newMarkers);
       setLandmarks(newMarkers);
+      setTracksViews(true);
+      const t = setTimeout(() => setTracksViews(false), 800);
+      return () => clearTimeout(t);
     }
   }, [landmarks, setLandmarks]);
 
@@ -70,7 +87,8 @@ const Map = ({ showRoute = false }: { showRoute?: boolean }) => {
         showsPointsOfInterest={false}
         initialRegion={region}
         showsUserLocation={true}
-        userInterfaceStyle="light"
+        userInterfaceStyle={isDark ? "dark" : "light"}
+        customMapStyle={isDark ? DARK_MAP_STYLE : []}
         toolbarEnabled={false}
       >
         {markers.map((marker, index) => (
@@ -82,8 +100,11 @@ const Map = ({ showRoute = false }: { showRoute?: boolean }) => {
             }}
             title={marker.title}
             description={marker.description}
-            pinColor={selectedLandmark === marker.id ? "red" : "azure"}
-          />
+            anchor={{ x: 0.5, y: 1 }}
+            tracksViewChanges={tracksViews}
+          >
+            <Pin color={selectedLandmark === marker.id ? colors.primary : colors.brand} />
+          </Marker>
         ))}
 
         {destinationLatitude && destinationLongitude && (
@@ -95,10 +116,13 @@ const Map = ({ showRoute = false }: { showRoute?: boolean }) => {
                 longitude: destinationLongitude,
               }}
               title="Destination"
-              pinColor="red"
-            />
+              anchor={{ x: 0.5, y: 1 }}
+              tracksViewChanges={tracksViews}
+            >
+              <Pin color={colors.brand} size={46} />
+            </Marker>
             {showRoute && route && (
-              <Polyline coordinates={route.coordinates} strokeColor="#0286FF" strokeWidth={4} />
+              <Polyline coordinates={route.coordinates} strokeColor={colors.primary} strokeWidth={4} />
             )}
           </>
         )}

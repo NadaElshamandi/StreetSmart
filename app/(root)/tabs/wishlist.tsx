@@ -5,11 +5,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import EmptyState from "@/components/EmptyState";
 import LandmarkCard from "@/components/LandmarkCard";
 import ScreenHeader from "@/components/ScreenHeader";
-import { colors, SCREEN_BOTTOM_PADDING } from "@/constants/theme";
+import { SCREEN_BOTTOM_PADDING, useTheme } from "@/constants/theme";
 import { useFavoritesStore, useLocationStore } from "@/store";
 import { Landmark } from "@/types/type";
 
 const Wishlist = () => {
+  const { colors, type, shadow } = useTheme();
   const { favorites, removeFromFavorites, isFavorite } = useFavoritesStore();
   const { setDestinationLocation } = useLocationStore();
 

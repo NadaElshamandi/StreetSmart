@@ -9,7 +9,7 @@ import { ActivityIndicator, Image, Keyboard, Text, TextInput, TouchableOpacity, 
 import { Ionicons } from "@expo/vector-icons";
 
 import { icons } from "@/constants";
-import { colors, fonts, radius } from "@/constants/theme";
+import { fonts, radius, useTheme } from "@/constants/theme";
 import { fetchAPI } from "@/lib/fetch";
 import { useLocationStore } from "@/store";
 import { GoogleInputProps } from "@/types/type";
@@ -19,6 +19,7 @@ const DEBOUNCE_MS = 300;
 const MIN_LENGTH = 2;
 
 const PlaceSearchInput = ({ icon, initialLocation, textInputBackgroundColor, handlePress }: GoogleInputProps) => {
+  const { colors, type, shadow } = useTheme();
   const { userLatitude, userLongitude } = useLocationStore();
   const [text, setText] = useState("");
   const [results, setResults] = useState<Suggestion[]>([]);

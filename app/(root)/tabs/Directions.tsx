@@ -8,12 +8,13 @@ import PlaceSearchInput from "@/components/PlaceSearchInput";
 import { useLocationStore, useRouteStore } from "@/store";
 import { formatRoute } from "@/lib/directions";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, fonts, radius, shadow, space, TAB_BAR_HEIGHT, type } from "@/constants/theme";
+import { fonts, radius, space, TAB_BAR_HEIGHT, useTheme } from "@/constants/theme";
 import { icons } from "@/constants";
 
 const { height: screenHeight } = Dimensions.get('window');
 
 const Directions = () => {
+  const { colors, type, shadow } = useTheme();
   const {
     userAddress,
     destinationAddress,
@@ -52,7 +53,7 @@ const Directions = () => {
   }, [slideAnim]);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#ffffff' }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
       {/* Full Screen Map Background */}
       <View style={{ 
         position: 'absolute',
@@ -150,7 +151,7 @@ const Directions = () => {
           right: 0,
           zIndex: 5,
           transform: [{ translateY: slideAnim }],
-          backgroundColor: '#ffffff',
+          backgroundColor: colors.surface,
           paddingTop: 120,
           paddingBottom: 40,
           paddingHorizontal: 20,
@@ -168,14 +169,14 @@ const Directions = () => {
           fontSize: 24, 
           fontWeight: 'bold', 
           marginBottom: 30, 
-          color: '#000',
+          color: colors.ink,
           textAlign: 'center'
         }}>
           Directions
         </Text>
 
         <View style={{ marginVertical: 12 }}>
-          <Text style={{ fontSize: 18, fontWeight: '600', marginBottom: 12, color: '#000' }}>
+          <Text style={{ fontSize: 18, fontWeight: '600', marginBottom: 12, color: colors.ink }}>
             From
           </Text>
           <View style={{ minHeight: 50, zIndex: 2 }}>
@@ -183,7 +184,7 @@ const Directions = () => {
               icon={icons.point}
               initialLocation={userAddress || "Enter starting location"}
               containerStyle=""
-              textInputBackgroundColor="#f5f5f5"
+              textInputBackgroundColor={colors.background}
               handlePress={({ latitude, longitude, address }) => {
                 setUserLocation({
                   latitude,
@@ -196,7 +197,7 @@ const Directions = () => {
         </View>
 
         <View style={{ marginVertical: 12 }}>
-          <Text style={{ fontSize: 18, fontWeight: '600', marginBottom: 12, color: '#000' }}>
+          <Text style={{ fontSize: 18, fontWeight: '600', marginBottom: 12, color: colors.ink }}>
             To
           </Text>
           <View style={{ minHeight: 50, zIndex: 1 }}>
@@ -204,7 +205,7 @@ const Directions = () => {
               icon={icons.location}
               initialLocation={destinationAddress || "Enter destination"}
               containerStyle=""
-              textInputBackgroundColor="#ffffff"
+              textInputBackgroundColor={colors.background}
               handlePress={({ latitude, longitude, address }) => {
                 setDestinationLocation({
                   latitude,

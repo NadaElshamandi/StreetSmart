@@ -2,9 +2,11 @@
 import { ReactNode } from "react";
 import { Text, View } from "react-native";
 
-import { colors, space, type } from "@/constants/theme";
+import { space, useTheme } from "@/constants/theme";
 
-const ScreenHeader = ({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) => (
+const ScreenHeader = ({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) => {
+  const { colors, type } = useTheme();
+  return (
   <View
     style={{
       flexDirection: "row",
@@ -21,6 +23,7 @@ const ScreenHeader = ({ title, subtitle, right }: { title: string; subtitle?: st
     </View>
     {right}
   </View>
-);
+  );
+};
 
 export default ScreenHeader;

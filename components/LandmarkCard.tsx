@@ -3,7 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Image, Pressable, Text, TouchableOpacity, View } from "react-native";
 
-import { colors, fonts, radius, shadow, space, type } from "@/constants/theme";
+import { fonts, radius, space, useTheme } from "@/constants/theme";
 import { distanceMeters, formatDistance } from "@/lib/geo";
 import { useLocationStore } from "@/store";
 import { LandmarkCardProps } from "@/types/type";
@@ -11,12 +11,13 @@ import { LandmarkCardProps } from "@/types/type";
 const geoapifyKey = process.env.EXPO_PUBLIC_GEOAPIFY_API_KEY;
 
 const LandmarkCard = ({ item, onPress, onFavoritePress }: LandmarkCardProps) => {
+  const { colors, type, shadow, isDark } = useTheme();
   const { userLatitude, userLongitude } = useLocationStore();
   const [imageFailed, setImageFailed] = useState(false);
 
   // Prefer a real photo (Wikimedia Commons); fall back to a small map of the spot.
   const mapUrl = geoapifyKey
-    ? `https://maps.geoapify.com/v1/staticmap?style=osm-bright&width=300&height=300&center=lonlat:${item.longitude},${item.latitude}&zoom=15&marker=lonlat:${item.longitude},${item.latitude};color:%230286FF;size:small&apiKey=${geoapifyKey}`
+    ? `https://maps.geoapify.com/v1/staticmap?style=${isDark ? "dark-matter" : "osm-bright"}&width=300&height=300&center=lonlat:${item.longitude},${item.latitude}&zoom=15&marker=lonlat:${item.longitude},${item.latitude};color:%233B52B4;size:small&apiKey=${geoapifyKey}`
     : null;
   const imageUrl = !imageFailed && item.image_url ? item.image_url : mapUrl;
 

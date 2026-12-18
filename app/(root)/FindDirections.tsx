@@ -5,10 +5,11 @@ import { Text, TouchableOpacity, View } from "react-native";
 import DirectionsLayout from "@/components/DirectionsLayout";
 import PlaceSearchInput from "@/components/PlaceSearchInput";
 import { icons } from "@/constants";
-import { colors, fonts, radius, space, type } from "@/constants/theme";
+import { fonts, radius, space, useTheme } from "@/constants/theme";
 import { useLocationStore } from "@/store";
 
 const FindDirections = () => {
+  const { colors, type, shadow } = useTheme();
   const { userAddress, destinationAddress, destinationLatitude, setDestinationLocation, setUserLocation } = useLocationStore();
 
   return (
