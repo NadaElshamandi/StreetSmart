@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 
 import CustomButton from "@/components/CustomButton";
 import DirectionsLayout from "@/components/DirectionsLayout";
-import GoogleTextInput from "@/components/GoogleTextInput";
+import PlaceSearchInput from "@/components/PlaceSearchInput";
 import { useLocationStore } from "@/store";
 import { icons } from "@/constants";
 
@@ -21,8 +21,8 @@ const FindDirections = () => {
         <Text style={{ fontSize: 18, fontWeight: '600', marginBottom: 12, color: '#000' }}>
           From
         </Text>
-        <View style={{ height: 50, zIndex: 2 }}>
-          <GoogleTextInput
+        <View style={{ minHeight: 50, zIndex: 2 }}>
+          <PlaceSearchInput
             icon={icons.point}
             initialLocation={userAddress || "Enter starting location"}
             containerStyle=""
@@ -42,8 +42,8 @@ const FindDirections = () => {
         <Text style={{ fontSize: 18, fontWeight: '600', marginBottom: 12, color: '#000' }}>
           To
         </Text>
-        <View style={{ height: 50, zIndex: 1 }}>
-          <GoogleTextInput
+        <View style={{ minHeight: 50, zIndex: 1 }}>
+          <PlaceSearchInput
             icon={icons.location}
             initialLocation={destinationAddress || "Enter destination"}
             containerStyle=""

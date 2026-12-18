@@ -8,7 +8,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test:api": "node --experimental-strip-types --no-warnings --test tests/places.test.mjs tests/landmarks-api.test.mjs tests/directions.test.mjs"
+    "test:api": "node --experimental-strip-types --no-warnings --test tests/*.test.mjs"
   },
   "dependencies": {
     "@clerk/clerk-expo": "^2.11.9",
@@ -32,9 +32,7 @@
     "react-native": "0.79.2",
     "react-native-gesture-handler": "^2.25.0",
     "react-native-get-random-values": "^1.11.0",
-    "react-native-google-places-autocomplete": "^2.5.7",
     "react-native-maps": "^1.20.1",
-    "react-native-maps-directions": "^1.9.0",
     "react-native-modal": "^14.0.0-rc.1",
     "react-native-reanimated": "^3.17.5",
     "react-native-safe-area-context": "5.4.0",

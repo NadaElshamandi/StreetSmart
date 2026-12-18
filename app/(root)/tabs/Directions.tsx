@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 
 import Map from "@/components/Map";
-import GoogleTextInput from "@/components/GoogleTextInput";
+import PlaceSearchInput from "@/components/PlaceSearchInput";
 import { useLocationStore, useRouteStore } from "@/store";
 import { formatRoute } from "@/lib/directions";
 import { icons } from "@/constants";
@@ -166,8 +166,8 @@ const Directions = () => {
           <Text style={{ fontSize: 18, fontWeight: '600', marginBottom: 12, color: '#000' }}>
             From
           </Text>
-          <View style={{ height: 50, zIndex: 2 }}>
-            <GoogleTextInput
+          <View style={{ minHeight: 50, zIndex: 2 }}>
+            <PlaceSearchInput
               icon={icons.point}
               initialLocation={userAddress || "Enter starting location"}
               containerStyle=""
@@ -187,8 +187,8 @@ const Directions = () => {
           <Text style={{ fontSize: 18, fontWeight: '600', marginBottom: 12, color: '#000' }}>
             To
           </Text>
-          <View style={{ height: 50, zIndex: 1 }}>
-            <GoogleTextInput
+          <View style={{ minHeight: 50, zIndex: 1 }}>
+            <PlaceSearchInput
               icon={icons.location}
               initialLocation={destinationAddress || "Enter destination"}
               containerStyle=""

@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import GoogleTextInput from "@/components/GoogleTextInput";
+import PlaceSearchInput from "@/components/PlaceSearchInput";
 import Map from "@/components/Map";
 import LandmarkCard from "@/components/LandmarkCard";
 import { icons } from "@/constants";
@@ -271,7 +271,7 @@ const Home = () => {
 
             {/* Search Input */}
             <View style={{ marginHorizontal: 20, marginBottom: 20 }}>
-              <GoogleTextInput
+              <PlaceSearchInput
                 icon={icons.search}
                 handlePress={handleDestinationPress}
               />
