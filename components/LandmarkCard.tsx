@@ -7,9 +7,10 @@ const LandmarkCard = ({ item, onPress, onFavoritePress }: LandmarkCardProps) => 
   const apiKey = process.env.EXPO_PUBLIC_GEOAPIFY_API_KEY;
   
   // Simplified Geoapify URL without markers first, then we can add them back
-  const mapImageUrl = apiKey 
+  // Prefer a real photo of the place (Wikimedia Commons); fall back to a small map.
+  const mapImageUrl = item.image_url ?? (apiKey
     ? `https://maps.geoapify.com/v1/staticmap?style=osm-bright&width=600&height=400&center=lonlat:${item.longitude},${item.latitude}&zoom=14&apiKey=${apiKey}`
-    : null;
+    : null);
 
   console.log('API Key exists:', !!apiKey);
   console.log('Simplified Map URL:', mapImageUrl);

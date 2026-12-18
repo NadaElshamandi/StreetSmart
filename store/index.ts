@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import { fetchAPI } from "@/lib/fetch";
+import type { RouteResult, TravelMode } from "@/lib/directions";
 import { LandmarkStore, LocationStore, LandmarkMarkerData, FavoritesStore, Landmark, NearbyStore } from "@/types/type";
 
 // Simple authentication store for managing auth state
@@ -105,4 +106,36 @@ export const useNearbyStore = create<NearbyStore>((set, get) => ({
       set({ error: (e as Error).message, loading: false, lastKey: null });
     }
   },
+}));
+
+// Route from the user to the destination, via /(api)/route (Geoapify Routing).
+interface RouteStore {
+  route: RouteResult | null;
+  mode: TravelMode;
+  loading: boolean;
+  error: string | null;
+  setMode: (mode: TravelMode) => void;
+  load: (from: { latitude: number; longitude: number }, to: { latitude: number; longitude: number }) => Promise<void>;
+  clear: () => void;
+}
+
+export const useRouteStore = create<RouteStore>((set, get) => ({
+  route: null,
+  mode: "walk",
+  loading: false,
+  error: null,
+  setMode: (mode) => set({ mode }),
+  load: async (from, to) => {
+    const { mode } = get();
+    set({ loading: true, error: null });
+    try {
+      const res = await fetchAPI(
+        `/(api)/route?from=${from.latitude},${from.longitude}&to=${to.latitude},${to.longitude}&mode=${mode}`,
+      );
+      set({ route: res.data, loading: false });
+    } catch (e) {
+      set({ route: null, error: (e as Error).message, loading: false });
+    }
+  },
+  clear: () => set({ route: null, error: null }),
 }));

@@ -301,7 +301,7 @@ const Home = () => {
               </View>
             </View>
 
-            {/* Popular Landmarks Section */}
+            {/* Nearby Landmarks Section */}
             <Text style={{
               fontSize: 20,
               fontWeight: 'bold',
@@ -310,7 +310,7 @@ const Home = () => {
               marginBottom: 12,
               marginHorizontal: 20,
             }}>
-              Popular destinations
+              Nearby destinations
             </Text>
           </>
         }

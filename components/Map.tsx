@@ -1,19 +1,17 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Text, View, StyleSheet } from "react-native";
-import MapView, { Marker, PROVIDER_DEFAULT } from "react-native-maps";
-import MapViewDirections from "react-native-maps-directions";
+import MapView, { Marker, Polyline, PROVIDER_DEFAULT } from "react-native-maps";
 
 import { icons } from "@/constants";
 import {
   calculateRegion,
   generateMarkersFromLandmarks,
 } from "@/lib/map";
-import { useLandmarkStore, useLocationStore, useNearbyStore } from "@/store";
+import { useLandmarkStore, useLocationStore, useNearbyStore, useRouteStore } from "@/store";
 import { Landmark, LandmarkMarkerData } from "@/types/type";
 
-const directionsAPI = process.env.EXPO_PUBLIC_GOOGLE_API_KEY;
-
-const Map = () => {
+// showRoute: draw the walking/driving route (Directions screen only).
+const Map = ({ showRoute = false }: { showRoute?: boolean }) => {
   const {
     userLongitude,
     userLatitude,
@@ -27,6 +25,18 @@ const Map = () => {
   const { landmarks } = useNearbyStore();
 
   const [markers, setMarkers] = useState<LandmarkMarkerData[]>([]);
+  const route = useRouteStore((s) => s.route);
+  const mapRef = useRef<MapView>(null);
+
+  // Zoom the map to fit the whole route once it arrives.
+  useEffect(() => {
+    if (showRoute && route?.coordinates.length) {
+      mapRef.current?.fitToCoordinates(route.coordinates, {
+        edgePadding: { top: 80, right: 60, bottom: 260, left: 60 },
+        animated: true,
+      });
+    }
+  }, [showRoute, route]);
 
   useEffect(() => {
     if (Array.isArray(landmarks)) {
@@ -52,7 +62,6 @@ const Map = () => {
     userLongitude,
     region,
     markersCount: markers.length,
-    hasDirectionsAPI: !!directionsAPI
   });
 
   return (
@@ -61,6 +70,7 @@ const Map = () => {
         // initialRegion is only read on mount, so remount once the real location arrives
         // (otherwise the map stays on the fallback region).
         key={userLatitude && userLongitude ? `${userLatitude.toFixed(3)},${userLongitude.toFixed(3)}` : "no-location"}
+        ref={mapRef}
         provider={PROVIDER_DEFAULT}
         style={styles.map}
         mapType="standard"
@@ -95,29 +105,8 @@ const Map = () => {
               title="Destination"
               pinColor="red"
             />
-            {userLatitude && userLongitude && directionsAPI && (
-              <MapViewDirections
-                origin={{
-                  latitude: userLatitude!,
-                  longitude: userLongitude!,
-                }}
-                destination={{
-                  latitude: destinationLatitude,
-                  longitude: destinationLongitude,
-                }}
-                apikey={directionsAPI}
-                strokeColor="#0286FF"
-                strokeWidth={3}
-                onError={(errorMessage) => {
-                  // Only log non-zero-results errors to reduce noise
-                  if (!errorMessage.includes('ZERO_RESULTS')) {
-                    console.log('MapViewDirections Error:', errorMessage);
-                  }
-                }}
-                onReady={(result) => {
-                  console.log('Route found! Distance:', result.distance, 'Duration:', result.duration);
-                }}
-              />
+            {showRoute && route && (
+              <Polyline coordinates={route.coordinates} strokeColor="#0286FF" strokeWidth={4} />
             )}
           </>
         )}

@@ -71,6 +71,3 @@ export const onboarding = [
         image: onboarding3,
     },
 ];
-
-// Export mock data
-export { mockLandmarks } from './mockData';

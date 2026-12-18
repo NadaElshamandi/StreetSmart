@@ -97,14 +97,70 @@ interface GeoapifyFeature {
     lat?: number;
     lon?: number;
     categories?: string[];
+    // Original OpenStreetMap tags; may include image, wikimedia_commons, wikidata.
+    datasource?: { raw?: Record<string, unknown> };
   };
+}
+
+// ------------------------------------------------------------------ place photos (Wikimedia Commons)
+// OpenStreetMap often links a place to a photo on Wikimedia Commons, directly or via Wikidata.
+// Free, no key. Images are CC-licensed: credit "Wikimedia Commons" in the app/README.
+
+export const COMMONS_FILEPATH = "https://commons.wikimedia.org/wiki/Special:FilePath/";
+export const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
+const WIKI_HEADERS = { "User-Agent": "StreetSmart/1.0 (https://github.com/NadaElshamandi/StreetSmart)" };
+
+/** "File:Anıtkabir 01.jpg" -> a ~400px thumbnail URL (Commons redirects to the resized image). */
+export function commonsThumb(file: string, width = 400) {
+  const name = file.replace(/^File:/i, "").trim().replace(/ /g, "_");
+  return `${COMMONS_FILEPATH}${encodeURIComponent(name)}?width=${width}`;
+}
+
+/** Photo straight from the OSM tags, if there is one. */
+export function imageFromTags(raw: Record<string, unknown> = {}): string | undefined {
+  const img = raw.image;
+  if (typeof img === "string" && /^https:\/\//.test(img)) return img;
+  if (typeof img === "string" && /^File:/i.test(img)) return commonsThumb(img);
+  const commons = raw.wikimedia_commons;
+  if (typeof commons === "string" && /^File:/i.test(commons)) return commonsThumb(commons);
+  return undefined;
+}
+
+export function wikidataId(raw: Record<string, unknown> = {}): string | undefined {
+  const q = raw.wikidata;
+  return typeof q === "string" && /^Q\d+$/.test(q) ? q : undefined;
+}
+
+/** Fill image_url from Wikidata's "image" property (P18), one batched request. Never throws. */
+export async function addWikidataImages(
+  landmarks: Landmark[],
+  qids: Map<string, string>, // landmark id -> Wikidata id
+  fetchImpl: typeof fetch = fetch,
+): Promise<Landmark[]> {
+  const need = landmarks.filter((l) => !l.image_url && qids.has(l.id));
+  if (!need.length) return landmarks;
+  const ids = [...new Set(need.map((l) => qids.get(l.id)!))].slice(0, 50); // API limit: 50 ids
+  try {
+    const q = new URLSearchParams({ action: "wbgetentities", ids: ids.join("|"), props: "claims", format: "json" });
+    const res = await fetchImpl(`${WIKIDATA_API}?${q}`, { headers: WIKI_HEADERS });
+    if (!res.ok) return landmarks;
+    const entities = (await res.json())?.entities ?? {};
+    return landmarks.map((l) => {
+      const file = entities[qids.get(l.id) ?? ""]?.claims?.P18?.[0]?.mainsnak?.datavalue?.value;
+      return !l.image_url && typeof file === "string" ? { ...l, image_url: commonsThumb(file) } : l;
+    });
+  } catch {
+    return landmarks;
+  }
 }
 
 export function geoapifyToLandmark(f: GeoapifyFeature): Landmark | null {
   const p = f.properties ?? {};
   if (!p.place_id || !p.name || typeof p.lat !== "number" || typeof p.lon !== "number") return null;
   const category = geoapifyCategory(p.categories);
+  const image_url = imageFromTags(p.datasource?.raw);
   return {
+    ...(image_url ? { image_url } : {}),
     id: p.place_id,
     name: p.name,
     description: p.formatted ? `${category} · ${p.formatted}` : category,
@@ -118,6 +174,21 @@ export function geoapifyToLandmark(f: GeoapifyFeature): Landmark | null {
 
 export function geoapifyToLandmarks(response: { features?: GeoapifyFeature[] }): Landmark[] {
   return (response.features ?? []).map(geoapifyToLandmark).filter((l): l is Landmark => l !== null);
+}
+
+/** Landmarks plus photos: tags first, then one Wikidata lookup for the rest. */
+export async function geoapifyToLandmarksWithImages(
+  response: { features?: GeoapifyFeature[] },
+  fetchImpl: typeof fetch = fetch,
+): Promise<Landmark[]> {
+  const landmarks = geoapifyToLandmarks(response);
+  const qids = new Map<string, string>();
+  for (const f of response.features ?? []) {
+    const id = f.properties?.place_id;
+    const q = wikidataId(f.properties?.datasource?.raw);
+    if (id && q) qids.set(id, q);
+  }
+  return addWikidataImages(landmarks, qids, fetchImpl);
 }
 
 // ------------------------------------------------------------------ Google Places (New)
@@ -263,7 +334,7 @@ export async function handleNearby(
       );
     }
     const json = await res.json();
-    const data = provider === "google" ? toLandmarks(json) : geoapifyToLandmarks(json);
+    const data = provider === "google" ? toLandmarks(json) : await geoapifyToLandmarksWithImages(json, fetchImpl);
     cache.set(key, { at: Date.now(), data });
     return Response.json({ data, cached: false, provider });
   } catch (error) {

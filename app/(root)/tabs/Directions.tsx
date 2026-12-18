@@ -5,7 +5,8 @@ import { router } from "expo-router";
 
 import Map from "@/components/Map";
 import GoogleTextInput from "@/components/GoogleTextInput";
-import { useLocationStore } from "@/store";
+import { useLocationStore, useRouteStore } from "@/store";
+import { formatRoute } from "@/lib/directions";
 import { icons } from "@/constants";
 
 const { height: screenHeight } = Dimensions.get('window');
@@ -16,7 +17,22 @@ const Directions = () => {
     destinationAddress,
     setDestinationLocation,
     setUserLocation,
+    userLatitude,
+    userLongitude,
+    destinationLatitude,
+    destinationLongitude,
   } = useLocationStore();
+  const { route, mode, loading, error, setMode, load } = useRouteStore();
+
+  // Fetch the route whenever either end or the travel mode changes.
+  useEffect(() => {
+    if (userLatitude && userLongitude && destinationLatitude && destinationLongitude) {
+      load(
+        { latitude: userLatitude, longitude: userLongitude },
+        { latitude: destinationLatitude, longitude: destinationLongitude },
+      );
+    }
+  }, [userLatitude, userLongitude, destinationLatitude, destinationLongitude, mode, load]);
 
   const slideAnim = useRef(new Animated.Value(0)).current;
 
@@ -44,7 +60,7 @@ const Directions = () => {
         bottom: 0,
         zIndex: 1,
       }}>
-        <Map />
+        <Map showRoute />
       </View>
 
       {/* Back Button */}
@@ -78,6 +94,39 @@ const Directions = () => {
             />
           </View>
         </TouchableOpacity>
+      </View>
+
+      {/* Route summary: distance, time, walk/drive */}
+      <View style={{
+        position: 'absolute', left: 20, right: 20, bottom: 110, zIndex: 10,
+        backgroundColor: 'white', borderRadius: 16, padding: 16,
+        shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.2, shadowRadius: 4, elevation: 6,
+      }}>
+        <Text numberOfLines={1} style={{ fontSize: 13, color: '#6B7280', marginBottom: 4 }}>
+          To {destinationAddress ?? "your destination"}
+        </Text>
+        <Text style={{ fontSize: 20, fontWeight: '700', color: '#111827', marginBottom: 12 }}>
+          {loading ? "Finding a route…" : error ? "No route" : route ? formatRoute(route) : "Choose a destination"}
+        </Text>
+        {error && !loading && (
+          <Text style={{ fontSize: 13, color: '#DC2626', marginBottom: 12 }}>{error}</Text>
+        )}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {(["walk", "drive"] as const).map((m) => (
+            <TouchableOpacity
+              key={m}
+              onPress={() => setMode(m)}
+              style={{
+                flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center',
+                backgroundColor: mode === m ? '#0286FF' : '#F3F4F6',
+              }}
+            >
+              <Text style={{ fontWeight: '600', color: mode === m ? 'white' : '#374151' }}>
+                {m === "walk" ? "Walk" : "Drive"}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
 
       {/* Animated Input Container */}

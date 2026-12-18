@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   parseNearbyQuery, cacheKey, buildGeoapifyUrl, geoapifyCategory, geoapifyToLandmark, geoapifyToLandmarks,
   buildNearbyBody, toLandmark, toLandmarks, FIELD_MASK,
+  commonsThumb, imageFromTags, wikidataId, addWikidataImages,
 } from "../lib/places.ts";
 
 test("parses valid query with default radius", () => {
@@ -69,4 +70,34 @@ test("Google: maps a result and drops incomplete ones", () => {
   assert.equal(toLandmark({ id: "x", displayName: { text: "X" }, location: { latitude: 1, longitude: 2 },
     primaryType: "historical_landmark" }).category, "Historical Landmark");
   assert.deepEqual(toLandmarks({ places: [{ id: "y" }] }), []);
+});
+
+test("photo from OSM tags: image URL, Commons file, or none", () => {
+  assert.equal(imageFromTags({ image: "https://example.org/a.jpg" }), "https://example.org/a.jpg");
+  assert.equal(imageFromTags({ wikimedia_commons: "File:Anıtkabir 01.jpg" }),
+    "https://commons.wikimedia.org/wiki/Special:FilePath/An%C4%B1tkabir_01.jpg?width=400");
+  assert.equal(imageFromTags({ image: "http://insecure.example/a.jpg" }), undefined);
+  assert.equal(imageFromTags({}), undefined);
+  assert.equal(wikidataId({ wikidata: "Q12345" }), "Q12345");
+  assert.equal(wikidataId({ wikidata: "nope" }), undefined);
+});
+
+test("feature with tags gets image_url", () => {
+  const l = geoapifyToLandmark({ properties: { place_id: "a", name: "A", lat: 1, lon: 2,
+    datasource: { raw: { wikimedia_commons: "File:X.jpg" } } } });
+  assert.equal(l.image_url, commonsThumb("File:X.jpg"));
+});
+
+test("Wikidata P18 fills missing photos in one request and never throws", async () => {
+  const lm = [{ id: "a", name: "A" }, { id: "b", name: "B", image_url: "keep" }, { id: "c", name: "C" }];
+  let calls = 0;
+  const f = async (url) => { calls++; assert.ok(String(url).includes("ids=Q1")); return new Response(JSON.stringify({ entities: {
+    Q1: { claims: { P18: [{ mainsnak: { datavalue: { value: "Pic One.jpg" } } }] } }, Q3: { claims: {} } } })); };
+  const out = await addWikidataImages(lm, new Map([["a", "Q1"], ["b", "Q2"], ["c", "Q3"]]), f);
+  assert.equal(calls, 1);
+  assert.equal(out[0].image_url, commonsThumb("Pic One.jpg"));
+  assert.equal(out[1].image_url, "keep");
+  assert.equal(out[2].image_url, undefined);
+  const failed = await addWikidataImages(lm, new Map([["a", "Q1"]]), async () => { throw new Error("offline"); });
+  assert.deepEqual(failed, lm);
 });
