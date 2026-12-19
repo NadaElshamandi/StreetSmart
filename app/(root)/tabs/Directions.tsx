@@ -10,6 +10,7 @@ import { formatRoute } from "@/lib/directions";
 import { Ionicons } from "@expo/vector-icons";
 import { fonts, radius, space, TAB_BAR_HEIGHT, useTheme } from "@/constants/theme";
 import { icons } from "@/constants";
+import { useMapExplore } from "@/hooks/useMapExplore";
 
 const { height: screenHeight } = Dimensions.get('window');
 
@@ -19,23 +20,29 @@ const Directions = () => {
     userAddress,
     destinationAddress,
     setDestinationLocation,
-    setUserLocation,
+    setOrigin,
+    originAddress,
     userLatitude,
     userLongitude,
     destinationLatitude,
     destinationLongitude,
   } = useLocationStore();
   const { route, mode, loading, error, setMode, load } = useRouteStore();
+  const { onLongPress, onMarkerPress, startFromMe, origin } = useMapExplore();
+
+  // Start = long-pressed spot (or "From" search), else the user's real location.
+  const startLat = origin?.latitude ?? userLatitude;
+  const startLng = origin?.longitude ?? userLongitude;
 
   // Fetch the route whenever either end or the travel mode changes.
   useEffect(() => {
-    if (userLatitude && userLongitude && destinationLatitude && destinationLongitude) {
+    if (startLat && startLng && destinationLatitude && destinationLongitude) {
       load(
-        { latitude: userLatitude, longitude: userLongitude },
+        { latitude: startLat, longitude: startLng },
         { latitude: destinationLatitude, longitude: destinationLongitude },
       );
     }
-  }, [userLatitude, userLongitude, destinationLatitude, destinationLongitude, mode, load]);
+  }, [startLat, startLng, destinationLatitude, destinationLongitude, mode, load]);
 
   const slideAnim = useRef(new Animated.Value(0)).current;
 
@@ -63,7 +70,7 @@ const Directions = () => {
         bottom: 0,
         zIndex: 1,
       }}>
-        <Map showRoute />
+        <Map showRoute onLongPress={onLongPress} onMarkerPress={onMarkerPress} exploreCenter={origin} />
       </View>
 
       {/* Back Button */}
@@ -104,9 +111,33 @@ const Directions = () => {
         position: 'absolute', left: space.lg, right: space.lg, bottom: TAB_BAR_HEIGHT + space.xl, zIndex: 10,
         backgroundColor: colors.surface, borderRadius: radius.xl, padding: space.xl,
       }, shadow.md]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {/* From: your location, or the long-pressed spot with a way back */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.md }}>
           <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="flag" size={18} color={colors.primary} />
+            <Ionicons name={origin ? "locate" : "navigate"} size={18} color={colors.brand} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0, marginLeft: space.md, marginRight: space.sm }}>
+            <Text style={type.caption}>From</Text>
+            <Text numberOfLines={1} style={[type.bodyMedium, { color: colors.ink }]}>
+              {origin ? originAddress ?? "Pinned spot" : "Your location"}
+            </Text>
+          </View>
+          {origin && (
+            <TouchableOpacity
+              onPress={startFromMe}
+              accessibilityRole="button"
+              accessibilityLabel="Start from my location"
+              style={{ flexShrink: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.background }}
+            >
+              <Ionicons name="navigate" size={13} color={colors.primary} />
+              <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: colors.primary, marginLeft: 4 }}>Me</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.dangerSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="flag" size={18} color={colors.danger} />
           </View>
           <View style={{ flex: 1, marginLeft: space.md }}>
             <Text style={type.caption}>Destination</Text>
@@ -122,6 +153,9 @@ const Directions = () => {
         {error && !loading && (
           <Text style={[type.caption, { color: colors.danger, marginTop: 4 }]}>{error}</Text>
         )}
+        <Text style={[type.caption, { fontSize: 12, marginTop: 4 }]}>
+          Long-press the map to start there · tap a pin to go there
+        </Text>
 
         <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.lg }}>
           {([["walk", "walk", "Walk"], ["drive", "car", "Drive"]] as const).map(([m, iconName, label]) => (
@@ -182,15 +216,11 @@ const Directions = () => {
           <View style={{ minHeight: 50, zIndex: 2 }}>
             <PlaceSearchInput
               icon={icons.point}
-              initialLocation={userAddress || "Enter starting location"}
+              initialLocation={originAddress || userAddress || "Enter starting location"}
               containerStyle=""
               textInputBackgroundColor={colors.background}
               handlePress={({ latitude, longitude, address }) => {
-                setUserLocation({
-                  latitude,
-                  longitude,
-                  address,
-                });
+                setOrigin({ latitude, longitude, address });
               }}
             />
           </View>

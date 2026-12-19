@@ -40,10 +40,12 @@ const Map = ({
   showRoute = false,
   onLongPress,
   exploreCenter,
+  onMarkerPress,
 }: {
   showRoute?: boolean;
   onLongPress?: (coord: Coord) => void;
   exploreCenter?: Coord | null;
+  onMarkerPress?: (marker: LandmarkMarkerData) => void;
 }) => {
   const { colors, isDark } = useTheme();
   const pins = isDark ? PINS.dark : PINS.light;
@@ -55,12 +57,6 @@ const Map = ({
   } = useLocationStore();
   const { selectedLandmark, setLandmarks } = useLandmarkStore();
 
-  // Move to the explored spot (keeps the current zoom); back to the user when it's cleared.
-  useEffect(() => {
-    if (!onLongPress) return;
-    const target = exploreCenter ?? (userLatitude && userLongitude ? { latitude: userLatitude, longitude: userLongitude } : null);
-    if (target) mapRef.current?.animateCamera({ center: target }, { duration: 400 });
-  }, [exploreCenter, onLongPress, userLatitude, userLongitude]);
 
   // Live landmarks, loaded by the home screen into the shared store.
   // Loading and errors are shown in the home list; the map stays visible meanwhile.
@@ -69,6 +65,14 @@ const Map = ({
   const [markers, setMarkers] = useState<LandmarkMarkerData[]>([]);
   const route = useRouteStore((s) => s.route);
   const mapRef = useRef<MapView>(null);
+
+  // Move to the explored spot (keeps the current zoom); back to the user when it's cleared.
+  const canExplore = !!onLongPress; // a boolean, so a new callback each render doesn't re-centre the map
+  useEffect(() => {
+    if (!canExplore || (showRoute && route)) return; // with a route, fitToCoordinates frames the map
+    const target = exploreCenter ?? (userLatitude && userLongitude ? { latitude: userLatitude, longitude: userLongitude } : null);
+    if (target) mapRef.current?.animateCamera({ center: target }, { duration: 400 });
+  }, [exploreCenter, canExplore, userLatitude, userLongitude, showRoute, route]);
 
   // Zoom the map to fit the whole route once it arrives.
   useEffect(() => {
@@ -138,6 +142,7 @@ const Map = ({
             description={marker.description}
             anchor={PIN_ANCHOR}
             image={pins[selectedLandmark === marker.id ? "primary" : "brand"]}
+            onPress={onMarkerPress ? () => onMarkerPress(marker) : undefined}
           />
         ))}
 

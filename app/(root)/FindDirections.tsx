@@ -10,7 +10,7 @@ import { useLocationStore } from "@/store";
 
 const FindDirections = () => {
   const { colors, type, shadow } = useTheme();
-  const { userAddress, destinationAddress, destinationLatitude, setDestinationLocation, setUserLocation } = useLocationStore();
+  const { userAddress, originAddress, destinationAddress, destinationLatitude, setDestinationLocation, setOrigin } = useLocationStore();
 
   return (
     <DirectionsLayout title="Directions">
@@ -18,9 +18,9 @@ const FindDirections = () => {
       <View style={{ minHeight: 50, zIndex: 2 }}>
         <PlaceSearchInput
           icon={icons.point}
-          initialLocation={userAddress || "Your location"}
+          initialLocation={originAddress || userAddress || "Your location"}
           textInputBackgroundColor={colors.background}
-          handlePress={({ latitude, longitude, address }) => setUserLocation({ latitude, longitude, address })}
+          handlePress={({ latitude, longitude, address }) => setOrigin({ latitude, longitude, address })}
         />
       </View>
 
@@ -33,6 +33,10 @@ const FindDirections = () => {
           handlePress={({ latitude, longitude, address }) => setDestinationLocation({ latitude, longitude, address })}
         />
       </View>
+
+      <Text style={[type.caption, { marginTop: space.md, fontSize: 12 }]}>
+        Tip: long-press the map to start from that spot, then tap a pin to go there.
+      </Text>
 
       <TouchableOpacity
         disabled={!destinationLatitude}

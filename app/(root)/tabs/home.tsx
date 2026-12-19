@@ -13,6 +13,7 @@ import PlaceSearchInput from "@/components/PlaceSearchInput";
 import { icons } from "@/constants";
 import { SCREEN_BOTTOM_PADDING, fonts, radius, space, useTheme } from "@/constants/theme";
 import { useFavoritesStore, useLocationStore, useNearbyStore } from "@/store";
+import { placeLabel } from "@/lib/placeLabel";
 import { Landmark } from "@/types/type";
 
 const MAX_CARDS = 10;
@@ -25,7 +26,7 @@ const greeting = () => {
 const Home = () => {
   const { colors, type, shadow } = useTheme();
   const { user, isLoaded } = useUser();
-  const { setUserLocation, setDestinationLocation, userLatitude, userLongitude, userAddress } = useLocationStore();
+  const { setUserLocation, setDestinationLocation, setOrigin, userLatitude, userLongitude, userAddress } = useLocationStore();
   const { addToFavorites, removeFromFavorites, isFavorite } = useFavoritesStore();
   const { landmarks, loading, error: landmarksError, load, center, setCenter } = useNearbyStore();
   const [locationDenied, setLocationDenied] = useState(false);
@@ -61,18 +62,13 @@ const Home = () => {
   const exploreSpot = async ({ latitude, longitude }: { latitude: number; longitude: number }) => {
     Vibration.vibrate(20);
     setCenter({ latitude, longitude });
-    try {
-      const [place] = await Location.reverseGeocodeAsync({ latitude, longitude });
-      const parts = [place?.street || place?.name, place?.district || place?.city].filter(Boolean) as string[];
-      const label = [...new Set(parts)].join(", ");
-      if (label && useNearbyStore.getState().center?.latitude === latitude) setCenter({ latitude, longitude, label });
-    } catch {
-      // No name is fine; the banner falls back to "the pinned spot".
-    }
+    const label = await placeLabel(latitude, longitude); // null is fine: banner says "the pinned spot"
+    if (label && useNearbyStore.getState().center?.latitude === latitude) setCenter({ latitude, longitude, label });
   };
 
   const goTo = (latitude: number, longitude: number, address: string) => {
     setDestinationLocation({ latitude, longitude, address });
+    setOrigin(null); // trips picked on Explore start from you
     router.push("/(root)/FindDirections");
   };
 

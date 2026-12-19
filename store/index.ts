@@ -28,6 +28,15 @@ export const useLocationStore = create<LocationStore>((set) => ({
   destinationLatitude: null,
   destinationLongitude: null,
   destinationAddress: null,
+  originLatitude: null,
+  originLongitude: null,
+  originAddress: null,
+  setOrigin: (origin) =>
+    set(() =>
+      origin
+        ? { originLatitude: origin.latitude, originLongitude: origin.longitude, originAddress: origin.address }
+        : { originLatitude: null, originLongitude: null, originAddress: null },
+    ),
   setUserLocation: ({
     latitude,
     longitude,
@@ -98,7 +107,10 @@ export const useNearbyStore = create<NearbyStore>((set, get) => ({
   error: null,
   lastKey: null,
   center: null,
-  setCenter: (center) => set({ center }),
+  setCenter: (center) => {
+    set({ center });
+    if (center) get().load(center.latitude, center.longitude);
+  },
   load: async (latitude: number, longitude: number) => {
     const key = `${latitude.toFixed(3)},${longitude.toFixed(3)}`;
     if (get().lastKey === key && !get().error) return;

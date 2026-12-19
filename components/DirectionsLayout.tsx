@@ -6,14 +6,16 @@ import { KeyboardAvoidingView, Platform, Text, TouchableOpacity, View } from "re
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import Map from "@/components/Map";
+import { useMapExplore } from "@/hooks/useMapExplore";
 import { radius, space, useTheme } from "@/constants/theme";
 
 const DirectionsLayout = ({ title, children }: { title: string; snapPoints?: string[]; children: React.ReactNode }) => {
   const { colors, type, shadow } = useTheme();
+  const { onLongPress, onMarkerPress, origin } = useMapExplore();
   return (
   <View style={{ flex: 1, backgroundColor: colors.background }}>
     <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
-      <Map />
+      <Map onLongPress={onLongPress} onMarkerPress={onMarkerPress} exploreCenter={origin} />
     </View>
 
     <SafeAreaView edges={["top"]} style={{ flex: 1 }} pointerEvents="box-none">

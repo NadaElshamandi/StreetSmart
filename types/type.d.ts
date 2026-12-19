@@ -95,6 +95,11 @@ declare interface LocationStore {
   destinationLatitude: number | null;
   destinationLongitude: number | null;
   destinationAddress: string | null;
+  /** Where routes start. null = the user's real location. Set by long-pressing a full-screen map or the "From" box. */
+  originLatitude: number | null;
+  originLongitude: number | null;
+  originAddress: string | null;
+  setOrigin: (origin: { latitude: number; longitude: number; address: string } | null) => void;
   setUserLocation: ({
     latitude,
     longitude,
