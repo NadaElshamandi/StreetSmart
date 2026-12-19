@@ -28,7 +28,7 @@ const Directions = () => {
     destinationLongitude,
   } = useLocationStore();
   const { route, mode, loading, error, setMode, load } = useRouteStore();
-  const { onLongPress, onMarkerPress, startFromMe, origin } = useMapExplore();
+  const { onLongPress, startFromMe, origin } = useMapExplore();
 
   // Start = long-pressed spot (or "From" search), else the user's real location.
   const startLat = origin?.latitude ?? userLatitude;
@@ -70,7 +70,7 @@ const Directions = () => {
         bottom: 0,
         zIndex: 1,
       }}>
-        <Map showRoute onLongPress={onLongPress} onMarkerPress={onMarkerPress} exploreCenter={origin} />
+        <Map showRoute onLongPress={onLongPress} exploreCenter={origin} />
       </View>
 
       {/* Back Button */}
@@ -154,7 +154,7 @@ const Directions = () => {
           <Text style={[type.caption, { color: colors.danger, marginTop: 4 }]}>{error}</Text>
         )}
         <Text style={[type.caption, { fontSize: 12, marginTop: 4 }]}>
-          Long-press the map to start there · tap a pin to go there
+          Long-press the map to start from there
         </Text>
 
         <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.lg }}>

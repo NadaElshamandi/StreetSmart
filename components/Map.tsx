@@ -131,7 +131,8 @@ const Map = ({
             zIndex={-1}
           />
         )}
-        {markers.map((marker, index) => (
+        {/* Nearby pins are hidden on the route screen so only start, route and destination show */}
+        {!showRoute && markers.map((marker, index) => (
           <Marker
             key={marker.id}
             coordinate={{
