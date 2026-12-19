@@ -4,17 +4,17 @@
 Built with React Native, Expo and TypeScript, with a small server layer (Expo API routes) that keeps every API key out of the app.
 Started as my Bachelor's thesis in Computer Engineering at Ostim Technical University.
 
-<!-- Add screenshots to docs/screenshots/ with these names, then they show up here. -->
-| Explore | Directions | Saved | Profile (dark) |
+| Explore | Directions (dark) | Saved | Profile (dark) |
 | --- | --- | --- | --- |
-| ![Explore](docs/screenshots/explore.png) | ![Directions](docs/screenshots/directions.png) | ![Saved](docs/screenshots/saved.png) | ![Profile in dark mode](docs/screenshots/profile-dark.png) |
+| <img src="docs/screenshots/explore.jpg" alt="Explore tab: map with nearby pins, explore banner and place cards" width="200"> | <img src="docs/screenshots/directions.jpg" alt="Walking route from a long-pressed spot, in dark mode" width="200"> | <img src="docs/screenshots/saved.jpg" alt="Saved places" width="200"> | <img src="docs/screenshots/profile-dark.jpg" alt="Profile with appearance setting, in dark mode" width="200"> |
 
 ## Features
 
 - **Nearby sights from live data.** Monuments, museums, galleries, heritage sites and parks within 3 km, nearest first. Each card shows how far away the place is on foot.
 - **Real photos where they exist.** Photos come from Wikimedia Commons, linked through OpenStreetMap and Wikidata. A small map of the spot is shown when there is no photo.
+- **Explore anywhere.** Long-press the home map to see the sights around that spot instead of around you; a banner names the street and has a "Near me" button to switch back.
 - **Search any place.** Suggestions as you type, ranked closest to you first.
-- **Walking and driving directions.** The route is drawn on the map, with distance and time.
+- **Walking and driving directions.** The route is drawn on the map, with distance and time. Long-press the full-screen map to start the route from that spot instead of your location, or tap a nearby pin to make it the destination. The route screen hides the other pins so only the start, the route and the destination show.
 - **Saved places.** Tap the heart on any place to keep it for later.
 - **Sign in with email or Google**, handled by Clerk. New users are also stored in a Postgres database.
 - **Dark mode.** Choose System, Light or Dark in Profile. The choice is saved on the phone, and the maps switch style too.
@@ -37,6 +37,8 @@ flowchart LR
 
 - **The app never calls a data provider directly.** It calls its own API routes in `app/(api)/`. Provider keys stay on the server, and the routes return one clean shape the app relies on.
 - **The route logic lives in `lib/`** (`places.ts`, `directions.ts`, `autocomplete.ts`). Each route file is about three lines, which keeps the logic unit-testable with plain Node.
+- **Pressed spots are named by the phone itself** (`expo-location` reverse geocoding), so labels like "Atatürk Bulvarı, Kızılay" cost no API calls.
+- **The route's start is separate from your real location** (`origin` in the location store). Long-pressing or typing a "From" place moves the start without changing the distances shown on place cards.
 - **Nearby results are cached for 10 minutes per ~110 m area,** so GPS jitter doesn't trigger new paid calls.
 - **Photos cost one extra request per search.** OSM tags are checked first, then one batched Wikidata lookup covers the remaining places.
 - **The places provider is switchable.** It defaults to Geoapify, which has a free plan with no card needed. `PLACES_PROVIDER=google` switches to Google Places (New), which needs a Google Cloud project with billing enabled.
@@ -48,7 +50,7 @@ flowchart LR
 | --- | --- |
 | App | React Native 0.79, Expo SDK 53, Expo Router, TypeScript |
 | State | Zustand (location, nearby places, route, favourites, appearance) |
-| Maps | react-native-maps, custom map pins, dark map style |
+| Maps | react-native-maps, PNG map pins (@2x/@3x, so Android doesn't clip them), dark map style |
 | UI | Plus Jakarta Sans, Ionicons, NativeWind (Tailwind) |
 | Server | Expo API routes |
 | Data | Geoapify Places, Routing and Autocomplete; OpenStreetMap; Wikidata; Wikimedia Commons |
@@ -104,8 +106,9 @@ app/
   (root)/           find-directions screen
     tabs/           explore, saved, alerts, profile, directions
 components/         map, place card, search box, empty states, headers
+hooks/              useMapExplore: long-press and pin taps on the full-screen maps
 constants/theme.ts  light/dark palettes, type scale, spacing
-lib/                places, directions, autocomplete, geo (all unit-tested)
+lib/                places, directions, autocomplete, geo (unit-tested), placeLabel
 store/              Zustand stores
 tests/              node:test suites
 ```
