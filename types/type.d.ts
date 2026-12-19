@@ -127,5 +127,8 @@ declare interface NearbyStore {
   loading: boolean;
   error: string | null;
   lastKey: string | null;
+  /** Spot picked by long-pressing the map; null = around the user. */
+  center: { latitude: number; longitude: number; label?: string } | null;
+  setCenter: (center: { latitude: number; longitude: number; label?: string } | null) => void;
   load: (latitude: number, longitude: number) => Promise<void>;
 }

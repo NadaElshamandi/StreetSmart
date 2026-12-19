@@ -88,22 +88,27 @@ export const useFavoritesStore = create<FavoritesStore>((set, get) => ({
   },
 }));
 
-// Live nearby landmarks from the /(api)/landmarks route (Google Places Nearby Search).
+// Live nearby landmarks from the /(api)/landmarks route (Geoapify, or Google if configured).
 // Shared by the home list and the map, so the API is called once per location.
+// `center` is the long-pressed spot on the home map (null = around the user).
+let latestRequest = 0;
 export const useNearbyStore = create<NearbyStore>((set, get) => ({
   landmarks: [],
   loading: false,
   error: null,
   lastKey: null,
+  center: null,
+  setCenter: (center) => set({ center }),
   load: async (latitude: number, longitude: number) => {
     const key = `${latitude.toFixed(3)},${longitude.toFixed(3)}`;
-    if (get().loading || get().lastKey === key) return;
-    set({ loading: true, error: null, lastKey: key });
+    if (get().lastKey === key && !get().error) return;
+    const id = ++latestRequest; // a newer long-press replaces an older one still loading
+    set({ loading: true, error: null, lastKey: key, landmarks: [] });
     try {
       const res = await fetchAPI(`/(api)/landmarks?lat=${latitude}&lng=${longitude}`);
-      set({ landmarks: res.data ?? [], loading: false });
+      if (id === latestRequest) set({ landmarks: res.data ?? [], loading: false });
     } catch (e) {
-      set({ error: (e as Error).message, loading: false, lastKey: null });
+      if (id === latestRequest) set({ error: (e as Error).message, loading: false, lastKey: null });
     }
   },
 }));

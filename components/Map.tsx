@@ -28,8 +28,23 @@ const PINS = {
   },
 };
 const PIN_ANCHOR = { x: 0.5, y: 0.98 }; // the tip
+const SPOT = {
+  light: require("@/assets/images/pins/spot-light.png"),
+  dark: require("@/assets/images/pins/spot-dark.png"),
+};
 
-const Map = ({ showRoute = false }: { showRoute?: boolean }) => {
+type Coord = { latitude: number; longitude: number };
+
+// onLongPress: home tab only; explores the pressed spot. exploreCenter: that spot, drawn as a ring.
+const Map = ({
+  showRoute = false,
+  onLongPress,
+  exploreCenter,
+}: {
+  showRoute?: boolean;
+  onLongPress?: (coord: Coord) => void;
+  exploreCenter?: Coord | null;
+}) => {
   const { colors, isDark } = useTheme();
   const pins = isDark ? PINS.dark : PINS.light;
   const {
@@ -39,6 +54,13 @@ const Map = ({ showRoute = false }: { showRoute?: boolean }) => {
     destinationLongitude,
   } = useLocationStore();
   const { selectedLandmark, setLandmarks } = useLandmarkStore();
+
+  // Move to the explored spot (keeps the current zoom); back to the user when it's cleared.
+  useEffect(() => {
+    if (!onLongPress) return;
+    const target = exploreCenter ?? (userLatitude && userLongitude ? { latitude: userLatitude, longitude: userLongitude } : null);
+    if (target) mapRef.current?.animateCamera({ center: target }, { duration: 400 });
+  }, [exploreCenter, onLongPress, userLatitude, userLongitude]);
 
   // Live landmarks, loaded by the home screen into the shared store.
   // Loading and errors are shown in the home list; the map stays visible meanwhile.
@@ -93,7 +115,18 @@ const Map = ({ showRoute = false }: { showRoute?: boolean }) => {
         userInterfaceStyle={isDark ? "dark" : "light"}
         customMapStyle={isDark ? DARK_MAP_STYLE : []}
         toolbarEnabled={false}
+        onLongPress={onLongPress ? (e) => onLongPress(e.nativeEvent.coordinate) : undefined}
       >
+        {exploreCenter && (
+          <Marker
+            key="explore-center"
+            coordinate={exploreCenter}
+            anchor={{ x: 0.5, y: 0.5 }}
+            image={isDark ? SPOT.dark : SPOT.light}
+            title="Exploring here"
+            zIndex={-1}
+          />
+        )}
         {markers.map((marker, index) => (
           <Marker
             key={marker.id}
