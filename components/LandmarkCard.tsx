@@ -13,13 +13,18 @@ const geoapifyKey = process.env.EXPO_PUBLIC_GEOAPIFY_API_KEY;
 const LandmarkCard = ({ item, onPress, onFavoritePress }: LandmarkCardProps) => {
   const { colors, type, shadow, isDark } = useTheme();
   const { userLatitude, userLongitude } = useLocationStore();
-  const [imageFailed, setImageFailed] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const [mapFailed, setMapFailed] = useState(false);
 
   // Prefer a real photo (Wikimedia Commons); fall back to a small map of the spot.
-  const mapUrl = geoapifyKey
-    ? `https://maps.geoapify.com/v1/staticmap?style=${isDark ? "dark-matter" : "osm-bright"}&width=300&height=300&center=lonlat:${item.longitude},${item.latitude}&zoom=15&marker=lonlat:${item.longitude},${item.latitude};color:%233B52B4;size:small&apiKey=${geoapifyKey}`
-    : null;
-  const imageUrl = !imageFailed && item.image_url ? item.image_url : mapUrl;
+  // Same URL shape that worked before the redesign; the pin is drawn on top in the app,
+  // so a bad marker parameter can never blank the whole thumbnail.
+  const mapUrl =
+    geoapifyKey && !mapFailed
+      ? `https://maps.geoapify.com/v1/staticmap?style=${isDark ? "dark-matter" : "osm-bright"}&width=300&height=300&center=lonlat:${item.longitude},${item.latitude}&zoom=15&apiKey=${geoapifyKey}`
+      : null;
+  const showPhoto = !!item.image_url && !photoFailed;
+  const imageUrl = showPhoto ? item.image_url! : mapUrl;
 
   const distance =
     userLatitude && userLongitude
@@ -51,11 +56,20 @@ const LandmarkCard = ({ item, onPress, onFavoritePress }: LandmarkCardProps) => 
             source={{ uri: imageUrl }}
             style={{ width: "100%", height: "100%" }}
             resizeMode="cover"
-            onError={() => setImageFailed(true)}
+            onError={(e) => {
+              console.log("Card image failed:", item.name, e.nativeEvent?.error);
+              showPhoto ? setPhotoFailed(true) : setMapFailed(true);
+            }}
           />
         ) : (
           <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-            <Ionicons name="image-outline" size={26} color={colors.primary} />
+            <Ionicons name="map-outline" size={26} color={colors.primary} />
+          </View>
+        )}
+        {/* Pin over the map thumbnail (not over photos) */}
+        {!showPhoto && (
+          <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="location" size={26} color={colors.brand} style={{ marginTop: -12 }} />
           </View>
         )}
       </View>
