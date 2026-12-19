@@ -1,131 +1,132 @@
-# StreetSmart - Tour Guide App
+# StreetSmart
 
-A React Native Expo tour guide application that helps users discover landmarks, save favorites, and get directions to interesting places.
+**A tour-guide app that finds sights near you, shows them with real photos, and walks you there.**
+Built with React Native, Expo and TypeScript, with a small server layer (Expo API routes) that keeps every API key out of the app.
+Started as my Bachelor's thesis in Computer Engineering at Ostim Technical University.
+
+<!-- Add screenshots to docs/screenshots/ with these names, then they show up here. -->
+| Explore | Directions | Saved | Profile (dark) |
+| --- | --- | --- | --- |
+| ![Explore](docs/screenshots/explore.png) | ![Directions](docs/screenshots/directions.png) | ![Saved](docs/screenshots/saved.png) | ![Profile in dark mode](docs/screenshots/profile-dark.png) |
 
 ## Features
 
--  **Interactive Maps**: View landmarks on maps with location markers
--  **Favorites System**: Save and manage favorite landmarks
--  **Directions**: Get directions to any landmark
--  **Search**: Search for destinations using Google Places API
--  **Location Services**: Current location detection and display
--  **Modern UI**: Clean, responsive design with Tailwind CSS
+- **Nearby sights from live data.** Monuments, museums, galleries, heritage sites and parks within 3 km, nearest first. Each card shows how far away the place is on foot.
+- **Real photos where they exist.** Photos come from Wikimedia Commons, linked through OpenStreetMap and Wikidata. A small map of the spot is shown when there is no photo.
+- **Search any place.** Suggestions as you type, ranked closest to you first.
+- **Walking and driving directions.** The route is drawn on the map, with distance and time.
+- **Saved places.** Tap the heart on any place to keep it for later.
+- **Sign in with email or Google**, handled by Clerk. New users are also stored in a Postgres database.
+- **Dark mode.** Choose System, Light or Dark in Profile. The choice is saved on the phone, and the maps switch style too.
 
-## Mock Data
+## How it works
 
-The app currently uses mock data for development purposes. The mock landmarks are stored in `constants/mockData.ts` and include:
-
-### Sample Landmarks
-
-1. **Central Park**
-   - Category: Park
-   - Location: New York, NY 10024
-   - Rating: 4.6/5
-   - Hours: 6:00 AM - 1:00 AM
-
-2. **Statue of Liberty**
-   - Category: Monument
-   - Location: New York, NY 10004
-   - Rating: 4.8/5
-   - Hours: 9:00 AM - 5:00 PM
-   - Entrance Fee: $25
-
-3. **Brooklyn Bridge**
-   - Category: Bridge
-   - Location: New York, NY
-   - Rating: 4.7/5
-   - Hours: 24/7
-
-4. **Times Square**
-   - Category: Entertainment
-   - Location: Manhattan, NY 10036
-   - Rating: 4.2/5
-   - Hours: 24/7
-
-5. **Empire State Building**
-   - Category: Architecture
-   - Location: 350 5th Ave, New York, NY 10118
-   - Rating: 4.5/5
-   - Hours: 8:00 AM - 2:00 AM
-   - Entrance Fee: $44
-
-### Landmark Data Structure
-
-```typescript
-interface Landmark {
-  id: number;
-  name: string;
-  description: string;
-  category: string;
-  latitude: number;
-  longitude: number;
-  address: string;
-  image_url?: string;
-  rating: number;
-  is_favorite: boolean;
-  created_at: string;
-  opening_hours?: string;
-  entrance_fee?: string;
-  website?: string;
-}
+```mermaid
+flowchart LR
+  App["React Native app<br/>(Expo Router, Zustand)"] -->|"/(api)/landmarks"| L[landmarks route]
+  App -->|"/(api)/autocomplete"| A[autocomplete route]
+  App -->|"/(api)/route"| R[routing route]
+  App -->|"/(api)/user"| U[user route]
+  L --> GP[Geoapify Places]
+  L --> WD[Wikidata + Wikimedia Commons]
+  A --> GA[Geoapify Autocomplete]
+  R --> GR[Geoapify Routing]
+  U --> DB[(Neon Postgres)]
+  App --> Clerk[Clerk auth]
 ```
 
-## Environment Variables
+- **The app never calls a data provider directly.** It calls its own API routes in `app/(api)/`. Provider keys stay on the server, and the routes return one clean shape the app relies on.
+- **The route logic lives in `lib/`** (`places.ts`, `directions.ts`, `autocomplete.ts`). Each route file is about three lines, which keeps the logic unit-testable with plain Node.
+- **Nearby results are cached for 10 minutes per ~110 m area,** so GPS jitter doesn't trigger new paid calls.
+- **Photos cost one extra request per search.** OSM tags are checked first, then one batched Wikidata lookup covers the remaining places.
+- **The places provider is switchable.** It defaults to Geoapify, which has a free plan with no card needed. `PLACES_PROVIDER=google` switches to Google Places (New), which needs a Google Cloud project with billing enabled.
+- **UI:** one theme file (`constants/theme.ts`) holds the light and dark palettes, the Plus Jakarta Sans type scale, spacing and radii. Every screen reads it through `useTheme()`.
 
-Create a `.env` file in the root directory with the following variables:
+## Tech stack
 
-```env
-EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_key_here
-EXPO_PUBLIC_PLACES_API_KEY=your_google_places_api_key_here
-EXPO_PUBLIC_GEOAPIFY_API_KEY=your_geoapify_api_key_here
-EXPO_PUBLIC_DIRECTIONS_API_KEY=your_google_directions_api_key_here
+| Area | Tools |
+| --- | --- |
+| App | React Native 0.79, Expo SDK 53, Expo Router, TypeScript |
+| State | Zustand (location, nearby places, route, favourites, appearance) |
+| Maps | react-native-maps, custom map pins, dark map style |
+| UI | Plus Jakarta Sans, Ionicons, NativeWind (Tailwind) |
+| Server | Expo API routes |
+| Data | Geoapify Places, Routing and Autocomplete; OpenStreetMap; Wikidata; Wikimedia Commons |
+| Auth and DB | Clerk (email and Google OAuth), Neon serverless Postgres |
+| Tests | Node's built-in test runner: 30 tests across the API handlers and geo helpers |
+
+## Getting started
+
+**You need:** Node 22.6 or newer, a free [Geoapify](https://www.geoapify.com/) key, a [Clerk](https://clerk.com/) app, and Expo Go for **SDK 53** on an Android phone (from [expo.dev/go](https://expo.dev/go)), or the iOS Simulator.
+
+```bash
+git clone https://github.com/NadaElshamandi/StreetSmart.git
+cd StreetSmart
+npm install
+cp .env.example .env   # then fill in the values below
+npx expo start         # scan the QR code with Expo Go
 ```
 
-## Getting Started
+| Variable | Needed for |
+| --- | --- |
+| `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` | Sign-in |
+| `EXPO_PUBLIC_GEOAPIFY_API_KEY` | Card thumbnails. The server routes also use it if `GEOAPIFY_API_KEY` is not set |
+| `GEOAPIFY_API_KEY` | Optional server-only key for places, search and routes |
+| `DATABASE_URL` | Saving new users (Neon Postgres) |
+| `PLACES_PROVIDER` | `geoapify` (default) or `google` |
+| `GOOGLE_PLACES_API_KEY` | Only when `PLACES_PROVIDER=google` |
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
+In Clerk, turn on Google under social connections, and leave **username** optional, because Google sign-in doesn't provide one.
 
-2. Start the development server:
-   ```bash
-   npx expo start
-   ```
+### Run the tests
 
-3. Run on your device:
-   - Scan the QR code with Expo Go app
-   - Or press `i` for iOS simulator
-   - Or press `a` for Android emulator
+```bash
+npm run test:api
+```
 
-## Tech Stack
+## API routes
 
-- **React Native** with Expo
-- **TypeScript** for type safety
-- **Tailwind CSS** (NativeWind) for styling
-- **Zustand** for state management
-- **Clerk** for authentication
-- **Google Places API** for location search
-- **Geoapify API** for static maps
-- **Expo Location** for GPS services
+| Route | Returns |
+| --- | --- |
+| `GET /(api)/landmarks?lat=&lng=&radius=` | Up to 20 sights near a point, with photos when available |
+| `GET /(api)/autocomplete?text=&lat=&lng=` | Up to 6 place suggestions, ranked by distance |
+| `GET /(api)/route?from=lat,lng&to=lat,lng&mode=walk\|drive` | Route line, distance in metres, time in seconds |
+| `POST /(api)/user` | Creates the user record after sign-up |
 
-## Project Structure
+All routes check their input (400), report a missing key (500), and pass the provider's own error reason through (502).
+
+## Project structure
 
 ```
 app/
-  (auth)/          # Authentication screens
-  (root)/          # Main app screens
-    tabs/          # Tab navigation screens
-components/        # Reusable components
-constants/         # Constants and mock data
-lib/              # Utility functions
-store/            # State management
-types/            # TypeScript type definitions
+  (api)/            server routes: landmarks, autocomplete, route, user
+  (auth)/           welcome, sign-in, sign-up
+  (root)/           find-directions screen
+    tabs/           explore, saved, alerts, profile, directions
+components/         map, place card, search box, empty states, headers
+constants/theme.ts  light/dark palettes, type scale, spacing
+lib/                places, directions, autocomplete, geo (all unit-tested)
+store/              Zustand stores
+tests/              node:test suites
 ```
 
-## Development Notes
+## Decisions and trade-offs
 
-- Mock data is used for development and testing
-- API integration is prepared but commented out
-- Maps functionality requires API keys to be configured
-- Location permissions are handled automatically
+- **Geoapify instead of Google Maps Platform.** Google's Places, Directions and Autocomplete APIs need a billing account. Geoapify's free plan covers this app, at the cost of thinner photo coverage and no ratings or opening hours. Google is still one environment variable away.
+- **Server routes instead of client-side API calls.** This takes one extra network hop, but keys stay off the device, responses are cached, and the logic can be tested without a phone.
+- **Photos from Wikimedia, not user uploads.** They're free and openly licensed, but well-known sights are covered far better than small parks. A small map is the fallback.
+
+## Known limitations
+
+- Runs in Expo Go (SDK 53) through `npx expo start`. A standalone build also needs the API routes deployed, for example to EAS Hosting.
+- The sign-in screens are light-only.
+- The Alerts tab is a placeholder; nothing sends notifications yet.
+- Saved places live in memory and are lost when the app restarts.
+
+## Credits
+
+- Map and place data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), served by [Geoapify](https://www.geoapify.com/).
+- Place photos from [Wikimedia Commons](https://commons.wikimedia.org/), under their individual Creative Commons licences.
+- The project topic came from my thesis advisors' list. I used tutorials to get unstuck along the way; the design, data layer and features here are my own work.
+
+**Nada Elshamandi** · [GitHub](https://github.com/NadaElshamandi) · [LinkedIn](https://www.linkedin.com/in/nada-elshamandi-99453b20b/)
