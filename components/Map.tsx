@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Text, View, StyleSheet } from "react-native";
 import MapView, { Marker, Polyline, PROVIDER_DEFAULT } from "react-native-maps";
 
-import { Ionicons } from "@expo/vector-icons";
 
 import { icons } from "@/constants";
 import { DARK_MAP_STYLE, useTheme } from "@/constants/theme";
@@ -14,18 +13,25 @@ import { useLandmarkStore, useLocationStore, useNearbyStore, useRouteStore } fro
 import { Landmark, LandmarkMarkerData } from "@/types/type";
 
 // showRoute: draw the walking/driving route (Directions screen only).
-// Map pin in the StreetSmart logo blue (custom view, so the exact colour shows on Android too).
-const Pin = ({ color, size = 34 }: { color: string; size?: number }) => (
-  <View style={{ alignItems: "center", justifyContent: "flex-end", width: size, height: size }}>
-    <View style={{ position: "absolute", top: size * 0.18, width: size * 0.38, height: size * 0.38, borderRadius: size, backgroundColor: "white" }} />
-    <Ionicons name="location" size={size} color={color} />
-  </View>
-);
+// Map pins are PNG images (assets/images/pins, @2x/@3x). Android snapshots custom marker
+// views into a bitmap and clips them, so images are the reliable way to get a full pin.
+const PINS = {
+  light: {
+    brand: require("@/assets/images/pins/pin-brand-light.png"),
+    primary: require("@/assets/images/pins/pin-primary-light.png"),
+    danger: require("@/assets/images/pins/pin-danger-light.png"),
+  },
+  dark: {
+    brand: require("@/assets/images/pins/pin-brand-dark.png"),
+    primary: require("@/assets/images/pins/pin-primary-dark.png"),
+    danger: require("@/assets/images/pins/pin-danger-dark.png"),
+  },
+};
+const PIN_ANCHOR = { x: 0.5, y: 0.98 }; // the tip
 
 const Map = ({ showRoute = false }: { showRoute?: boolean }) => {
   const { colors, isDark } = useTheme();
-  // Custom marker views are snapshotted on Android; keep re-rendering briefly so the icon font is in the snapshot.
-  const [tracksViews, setTracksViews] = useState(true);
+  const pins = isDark ? PINS.dark : PINS.light;
   const {
     userLongitude,
     userLatitude,
@@ -60,9 +66,6 @@ const Map = ({ showRoute = false }: { showRoute?: boolean }) => {
 
       setMarkers(newMarkers);
       setLandmarks(newMarkers);
-      setTracksViews(true);
-      const t = setTimeout(() => setTracksViews(false), 800);
-      return () => clearTimeout(t);
     }
   }, [landmarks, setLandmarks]);
 
@@ -100,11 +103,9 @@ const Map = ({ showRoute = false }: { showRoute?: boolean }) => {
             }}
             title={marker.title}
             description={marker.description}
-            anchor={{ x: 0.5, y: 1 }}
-            tracksViewChanges={tracksViews}
-          >
-            <Pin color={selectedLandmark === marker.id ? colors.primary : colors.brand} />
-          </Marker>
+            anchor={PIN_ANCHOR}
+            image={pins[selectedLandmark === marker.id ? "primary" : "brand"]}
+          />
         ))}
 
         {destinationLatitude && destinationLongitude && (
@@ -116,11 +117,9 @@ const Map = ({ showRoute = false }: { showRoute?: boolean }) => {
                 longitude: destinationLongitude,
               }}
               title="Destination"
-              anchor={{ x: 0.5, y: 1 }}
-              tracksViewChanges={tracksViews}
-            >
-              <Pin color={colors.brand} size={46} />
-            </Marker>
+              anchor={PIN_ANCHOR}
+              image={pins.danger} // same size as the others; red = destination
+            />
             {showRoute && route && (
               <Polyline coordinates={route.coordinates} strokeColor={colors.primary} strokeWidth={4} />
             )}
